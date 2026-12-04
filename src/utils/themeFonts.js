@@ -50,8 +50,43 @@ export const DEFAULT_THEME_FONTS = {
   labelFont: 'Montserrat',
   accentFont: '',
   baseTextSize: 'default', // 'small' | 'default' | 'large'
-  italicSecondLine: true
+  italicSecondLine: true,
+  look: 'clean' // 'clean' (light sans, soft cards) | 'classic' (your own fonts & colors)
 };
+
+// The Clean look: thin sans-serif headings, Inter body, warm cream with a blush glow.
+// It overrides fonts and colors; switch to Classic in Settings → Appearance to use your own.
+export const CLEAN_LOOK = {
+  colors: {
+    background: '#F7F2EE',
+    surface: '#F4EEEA',
+    cards: '#FFFFFF',
+    borders: '#EFE6E1',
+    sidebarBg: '#F7F2EE',
+    sidebarText: '#1B130D',
+    headingText: '#1B130D',
+    bodyText: '#4A413A',
+    mutedText: '#8C7F76'
+  },
+  fonts: {
+    headingFont: 'Inter Tight',
+    bodyFont: 'Inter',
+    labelFont: 'Inter'
+  }
+};
+
+export function isCleanLook(theme) {
+  return (theme?.fonts?.look || DEFAULT_THEME_FONTS.look) === 'clean';
+}
+
+export function resolveThemeForLook(theme) {
+  if (!isCleanLook(theme)) return theme;
+  return {
+    ...theme,
+    colors: { ...DEFAULT_THEME_COLORS, ...(theme?.colors || {}), ...CLEAN_LOOK.colors },
+    fonts: { ...DEFAULT_THEME_FONTS, ...(theme?.fonts || {}), ...CLEAN_LOOK.fonts }
+  };
+}
 
 export const DEFAULT_THEME = {
   colors: DEFAULT_THEME_COLORS,
@@ -250,7 +285,10 @@ export function loadGoogleFont(fontName) {
 /**
  * Loads ONLY the fonts currently selected in a theme object.
  */
-export function loadSelectedThemeFonts(fonts = {}) {
+export function loadSelectedThemeFonts(rawFonts = {}) {
+  const fonts = (rawFonts?.look || DEFAULT_THEME_FONTS.look) === 'clean'
+    ? { ...rawFonts, ...CLEAN_LOOK.fonts }
+    : rawFonts;
   const selected = [
     fonts.headingFont,
     fonts.bodyFont,
@@ -279,7 +317,8 @@ export function loadAllPreviewFonts() {
 /**
  * Computes CSS custom properties for DashboardLayout / Login theme scopes.
  */
-export function computeThemeCssVariables(theme) {
+export function computeThemeCssVariables(rawTheme) {
+  const theme = resolveThemeForLook(rawTheme);
   const colors = { ...DEFAULT_THEME_COLORS, ...(theme?.colors || {}) };
   const fonts = { ...DEFAULT_THEME_FONTS, ...(theme?.fonts || {}) };
 
@@ -332,6 +371,7 @@ export function computeThemeCssVariables(theme) {
     '--negative': colors.error,
     '--positive': colors.success,
     '--font-display': headingDef.cssFamily,
+    '--font-instrument': headingDef.cssFamily,
     '--font-serif': headingDef.cssFamily,
     '--font-heading': headingDef.cssFamily,
     '--font-body': bodyDef.cssFamily,

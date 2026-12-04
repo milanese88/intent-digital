@@ -194,6 +194,17 @@ export const GOOGLE_HEADING_FONTS = [
     source: 'google'
   }),
   buildFontEntry({
+    id: 'Inter Tight',
+    label: 'Inter Tight (Clean look)',
+    family: 'Inter Tight',
+    weights: [300, 400, 500],
+    italic: true,
+    category: 'sans',
+    fallback: 'system-ui, -apple-system, sans-serif',
+    googleParam: 'family=Inter+Tight:ital,wght@0,300;0,400;0,500;1,300',
+    source: 'google'
+  }),
+  buildFontEntry({
     id: 'Cormorant Garamond',
     label: 'Cormorant Garamond',
     family: 'Cormorant Garamond',

@@ -614,6 +614,34 @@ export default function AppearanceSettings() {
       }}>
         {/* LEFT COLUMN: Controls */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+
+          {/* SECTION 0: LOOK */}
+          <div style={{ backgroundColor: '#ffffff', border: '1px solid rgba(52, 41, 42, 0.1)', borderRadius: '16px', padding: '24px 28px' }}>
+            <h2 style={{ fontFamily: 'var(--font-display, "Instrument Serif", Georgia, serif)', fontSize: '26px', color: '#34292A', margin: '0 0 6px 0' }}>Look</h2>
+            <p style={{ fontFamily: 'var(--font-body, Montserrat, sans-serif)', fontSize: '13px', color: 'rgba(52, 41, 42, 0.7)', lineHeight: 1.5, margin: '0 0 16px 0' }}>
+              Clean uses thin sans-serif headings, soft rounded cards and a warm cream background. Classic uses the colors and fonts you pick below.
+            </p>
+            <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '14px', backgroundColor: '#F4EEEA' }}>
+              {[{ id: 'clean', label: 'Clean' }, { id: 'classic', label: 'Classic (my colors & fonts)' }].map((opt) => {
+                const on = (workingTheme.fonts.look || 'clean') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleFontChange('look', opt.id)}
+                    style={{ padding: '9px 16px', borderRadius: '10px', border: 'none', backgroundColor: on ? '#1B130D' : 'transparent', color: on ? '#FAF8F4' : '#5E544C', fontFamily: 'var(--font-body, Montserrat, sans-serif)', fontSize: '12.5px', fontWeight: on ? 600 : 500, cursor: 'pointer' }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {(workingTheme.fonts.look || 'clean') === 'clean' && (
+              <p style={{ fontFamily: 'var(--font-body, Montserrat, sans-serif)', fontSize: '12px', color: 'rgba(52, 41, 42, 0.6)', margin: '12px 0 0 0' }}>
+                While Clean is on, the color and font choices below are saved but not used.
+              </p>
+            )}
+          </div>
           
           {/* SECTION 1: COLOR ROLES */}
           <div style={{

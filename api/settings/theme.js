@@ -105,7 +105,8 @@ export default async function handler(req, res) {
         labelFont: labelFontMatch ? labelFontMatch.id : DEFAULT_THEME_FONTS.labelFont,
         accentFont: accentFontMatch ? accentFontMatch.id : '',
         baseTextSize: ['small', 'default', 'large'].includes(rawFonts.baseTextSize) ? rawFonts.baseTextSize : 'default',
-        italicSecondLine: rawFonts.italicSecondLine !== undefined ? Boolean(rawFonts.italicSecondLine) : true
+        italicSecondLine: rawFonts.italicSecondLine !== undefined ? Boolean(rawFonts.italicSecondLine) : true,
+        look: rawFonts.look === 'classic' ? 'classic' : 'clean'
       };
 
       try {
