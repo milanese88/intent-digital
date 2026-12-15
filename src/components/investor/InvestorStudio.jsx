@@ -2898,10 +2898,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                         <button type="button" onClick={openShareSheet} aria-label="Share" style={{ height: '38px', padding: '0 14px', borderRadius: '999px', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '13px', cursor: 'pointer' }}>Share</button>
                       )}
                     </div>
-                    <div style={{ position: 'absolute', left: '16px', right: '16px', bottom: '14px', color: '#F2EEE8' }}>
-                      <span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', backgroundColor: '#F1E1E3', color: '#3A1418', fontSize: '10.5px', fontWeight: 600 }}>{formatStatus(activeProperty.status)}</span>
-                      <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 300, fontSize: '24px', lineHeight: 1.12, letterSpacing: '-0.02em', marginTop: '6px' }}>{activeProperty.address}</div>
-                      <div style={{ fontSize: '11.5px', color: '#D9CFC6', marginTop: '3px' }}>
+                    <div style={{ position: 'absolute', left: '12px', right: '12px', bottom: '12px', padding: '10px 14px 11px', borderRadius: '16px', backgroundColor: 'rgba(189, 211, 226, 0.94)', color: '#3A2A1E', boxShadow: '0 4px 16px rgba(27, 19, 13, 0.18)' }}>
+                      <span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', backgroundColor: 'rgba(255, 255, 255, 0.7)', color: '#3A1418', fontSize: '10.5px', fontWeight: 600 }}>{formatStatus(activeProperty.status)}</span>
+                      <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 400, fontSize: '23px', lineHeight: 1.12, letterSpacing: '-0.02em', marginTop: '6px', color: '#3A2A1E' }}>{activeProperty.address}</div>
+                      <div style={{ fontSize: '11.5px', color: '#5A4535', marginTop: '3px' }}>
                         {[activeProperty.city, activeProperty.beds != null ? `${Number(activeProperty.beds)} bd` : null, activeProperty.baths != null ? `${Number(activeProperty.baths)} ba` : null, activeProperty.sqft ? `${Number(activeProperty.sqft).toLocaleString('en-US')} sf` : null].filter(Boolean).join(' · ')}
                       </div>
                     </div>
