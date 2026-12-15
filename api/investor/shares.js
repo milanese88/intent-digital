@@ -10,8 +10,8 @@ import { getDb, parseJsonbObject, sendSafeApiError } from '../_lib/db.js';
 // Only whitelisted, shareable fields are copied into the link's snapshot.
 // Owner email, notes, listing URL, buying profile and cash on hand are never included.
 
-const SECTION_KEYS = ['numbers', 'deal', 'underwrite', 'editable', 'comps', 'photos', 'due_diligence', 'financing'];
-const SECTION_DEFAULTS = { numbers: true, deal: true, underwrite: true, editable: true, comps: true, photos: true, due_diligence: false, financing: false };
+const SECTION_KEYS = ['numbers', 'deal', 'report', 'tools', 'underwrite', 'editable', 'comps', 'photos', 'due_diligence', 'financing'];
+const SECTION_DEFAULTS = { numbers: true, deal: true, report: true, tools: true, underwrite: true, editable: true, comps: true, photos: true, due_diligence: true, financing: false };
 
 const PROPERTY_FIELDS = [
   'address', 'city', 'state', 'zip', 'county', 'property_type', 'units', 'beds', 'baths', 'sqft', 'lot_sqft',

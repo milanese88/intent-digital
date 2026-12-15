@@ -83,7 +83,7 @@ function resolvePropertyTabFromSearch(searchStr) {
   return VALID_PROPERTY_TABS.includes(normalized) ? normalized : 'overview';
 }
 
-export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
+export default function InvestorStudio({ setActiveDashboardTab, navigateTo, partner = null }) {
   const [properties, setProperties] = useState([]);
   const [shareSheet, setShareSheet] = useState(null); // { property, headline } while the Share panel is open
   const [loading, setLoading] = useState(true);
@@ -92,6 +92,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
 
   // Active property for Detail View (null = List View, string = Detail View)
   const [activePropertyId, setActivePropertyId] = useState(() => {
+    if (partner?.propertyId) return partner.propertyId;
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       return params.get('property') || null;
@@ -317,6 +318,14 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
     setLoading(true);
     setError(null);
     try {
+      if (partner?.propertyId) {
+        // Partner view: load only the shared property (read-only, via the share link)
+        const one = await fetch(`/api/investor/properties?id=${encodeURIComponent(partner.propertyId)}`);
+        if (!one.ok) throw new Error('This shared property could not be loaded.');
+        const prop = await one.json();
+        setProperties(prop && prop.id ? [prop] : []);
+        return;
+      }
       const res = await fetch('/api/investor/properties');
       if (!res.ok) {
         if (res.status === 401) {
@@ -2797,8 +2806,18 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                   {/* 1. HEADER                                                                */}
                   {/* ========================================================================= */}
                   <header style={{ marginBottom: '24px' }}>
+                    {partner && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '18px', padding: '12px 16px', borderRadius: '14px', backgroundColor: 'rgba(241, 225, 227, 0.6)', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12.5px', color: '#3A1418' }}>
+                        <span><b style={{ fontWeight: 600 }}>Partner view.</b> Change any number to try a scenario. Nothing you change is saved.</span>
+                        {partner.onBack && (
+                          <button type="button" onClick={partner.onBack} style={{ border: 'none', background: 'transparent', padding: 0, color: '#3A1418', fontFamily: 'inherit', fontSize: '12.5px', cursor: 'pointer', textDecoration: 'underline' }}>
+                            ← Back to the report
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {/* Top Row: "← Saved properties" on left; EDIT, EXPORT PDF, SAVE ANALYSIS on right */}
-                    <div style={{
+                    {!partner && <div style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -2894,7 +2913,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                           {underwriteSummary?.isSaving ? 'SAVING...' : 'SAVE ANALYSIS'}
                         </Button>
                       </div>
-                    </div>
+                    </div>}
 
                     {/* Header Body: Left (Cover/Aerial ~300x180) + Right (Status, H1, Subtitle, Pill Tags) */}
                     <div className="investor-header-row" style={{

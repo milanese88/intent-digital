@@ -30,7 +30,7 @@ function fmtReportPct(decOrNum, digits = 1, isAlreadyPercent = false) {
   return `${val.toFixed(digits)}%`;
 }
 
-export default function DealReportPage({ propertyId, navigateTo }) {
+export default function DealReportPage({ propertyId, navigateTo, partner = null }) {
   const { cssVariables } = usePortalTheme();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +66,7 @@ export default function DealReportPage({ propertyId, navigateTo }) {
       dealBreakdown: true,
       notes: true
     },
-    includeFinances: true // Default ON: reports are internal for personal use
+    includeFinances: partner ? Boolean(partner.financing) : true // Default ON for the owner; partner links only if financing was shared
   });
 
   const resolvedPropId = propertyId || (() => {
@@ -90,6 +90,9 @@ export default function DealReportPage({ propertyId, navigateTo }) {
       if (!res.ok) {
         if (res.status === 404) {
           throw new Error('Property not found or unauthorized.');
+        }
+        if (res.status === 401 && partner) {
+          throw new Error('This shared report is no longer available.');
         }
         if (res.status === 401) {
           const currentPath = window.location.pathname + window.location.search;
@@ -543,6 +546,7 @@ export default function DealReportPage({ propertyId, navigateTo }) {
       {/* =================================================================== */}
       {/* OPTIONS BAR (Screen Only - Not Printed)                            */}
       {/* =================================================================== */}
+      {!partner && (
       <div
         className="no-print"
         style={{
@@ -764,6 +768,7 @@ export default function DealReportPage({ propertyId, navigateTo }) {
           })}
         </div>
       </div>
+      )}
 
       {/* =================================================================== */}
       {/* REPORT DOCUMENT CONTAINER (Letter Size Format)                     */}

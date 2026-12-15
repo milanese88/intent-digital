@@ -129,6 +129,9 @@ export default async function handler(req, res) {
     const cleanEmail = (user.email || '').trim().toLowerCase();
 
     // GET: Retrieve buying profile
+    if (req.method === 'GET' && user.guest && !user.share_financing) {
+      return res.status(200).json(getDefaultProfile(cleanEmail));
+    }
     if (req.method === 'GET') {
       try {
         let profile;

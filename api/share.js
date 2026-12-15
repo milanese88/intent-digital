@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
     const sql = getDb();
     const rows = await sql`
-      SELECT id, recipient_name, from_name, from_phone, from_email, note, sections, snapshot, expires_at, revoked_at, created_at
+      SELECT id, property_id, recipient_name, from_name, from_phone, from_email, note, sections, snapshot, expires_at, revoked_at, created_at
       FROM property_shares
       WHERE token = ${token}
       LIMIT 1;
@@ -46,6 +46,7 @@ export default async function handler(req, res) {
     const sections = parseJsonbObject(row.sections);
     const snapshot = parseJsonbObject(row.snapshot);
     return res.status(200).json({
+      property_id: (sections.report !== false || sections.tools !== false) ? row.property_id : null,
       recipient_name: row.recipient_name,
       from_name: row.from_name,
       from_phone: row.from_phone,
