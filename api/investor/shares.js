@@ -58,10 +58,14 @@ function cleanHeadline(h = {}) {
   };
 }
 
+// Links always point at the public site, never at a (login-protected) Vercel preview.
+// Override with PUBLIC_SITE_URL in Vercel if the domain changes.
+const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://www.intent-digital.com').replace(/\/+$/, '');
+
 function shareUrl(req, token) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'intent-digital.com';
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  return `${proto}://${host}/p/${token}`;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}/p/${token}`;
+  return `${PUBLIC_SITE_URL}/p/${token}`;
 }
 
 function publicShape(row, req) {
