@@ -264,9 +264,9 @@ export default function SharedPropertyPage({ token }) {
               <button type="button" aria-label="Next photo" onClick={() => setPhotoIndex((i) => (i + 1) % photos.length)} style={{ position: 'absolute', right: 0, top: '20%', bottom: '30%', width: '35%', border: 'none', background: 'transparent', cursor: 'pointer' }} />
             </>
           )}
-          <div style={{ position: 'absolute', left: '18px', right: '18px', bottom: '20px', color: '#F2EEE8' }}>
-            <div style={{ ...LABEL, color: '#D9CFC6' }}>{d.from_name ? `${firstName} shared a property with you` : 'A property shared with you'}</div>
-            <h1 style={{ fontFamily: DISPLAY, fontWeight: 300, fontSize: 'clamp(26px, 7.5vw, 36px)', lineHeight: 1.08, margin: '8px 0 0', letterSpacing: '-0.02em' }}>{p.address || 'Shared property'}</h1>
+          <div style={{ position: 'absolute', left: '14px', right: '14px', bottom: '14px', padding: '12px 16px 14px', borderRadius: '18px', backgroundColor: 'rgba(189, 211, 226, 0.94)', color: '#3A2A1E', boxShadow: '0 4px 16px rgba(27, 19, 13, 0.18)' }}>
+            <div style={{ ...LABEL, color: '#5A4535' }}>{d.from_name ? `${firstName} shared a property with you` : 'A property shared with you'}</div>
+            <h1 style={{ fontFamily: DISPLAY, fontWeight: 400, fontSize: 'clamp(24px, 7vw, 34px)', lineHeight: 1.08, margin: '6px 0 0', letterSpacing: '-0.02em', color: '#3A2A1E' }}>{p.address || 'Shared property'}</h1>
           </div>
         </div>
 

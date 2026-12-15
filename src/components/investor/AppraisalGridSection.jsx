@@ -850,7 +850,7 @@ export default function AppraisalGridSection({
                       padding: '18px 18px',
                       textAlign: 'left',
                       verticalAlign: 'bottom',
-                      backgroundColor: 'var(--sand, #F7F3EE)',
+                      backgroundColor: '#BDD3E2', // baby blue label column
                       borderBottom: '1px solid var(--border)',
                       borderRight: '1px solid var(--border)'
                     }}
@@ -862,13 +862,13 @@ export default function AppraisalGridSection({
                         fontWeight: 700,
                         letterSpacing: '0.14em',
                         textTransform: 'uppercase',
-                        color: 'var(--muted)',
+                        color: '#6B5443',
                         marginBottom: '4px'
                       }}
                     >
                       FEATURE / METRIC
                     </span>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--espresso)' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#3A2A1E' }}>
                       {mode === 'arv' && hasRenovationBudget ? 'Post-Rehab Target (ARV)' : 'Current Baseline'}
                     </span>
                   </th>
@@ -1266,12 +1266,12 @@ export default function AppraisalGridSection({
                   <td
                     style={{
                       padding: '12px 18px',
-                      backgroundColor: 'var(--sand, #F7F3EE)',
-                      borderBottom: '1px solid var(--border)',
+                      backgroundColor: '#D3E2EC',
+                      borderBottom: '1px solid rgba(58, 42, 30, 0.10)',
                       borderRight: '1px solid var(--border)',
                       fontSize: '12px',
                       fontWeight: 700,
-                      color: 'var(--espresso)'
+                      color: '#3A2A1E'
                     }}
                   >
                     Unadjusted Sale Price
@@ -1317,15 +1317,15 @@ export default function AppraisalGridSection({
                     <td
                       style={{
                         padding: '11px 18px',
-                        backgroundColor: 'var(--sand, #F7F3EE)',
-                        borderBottom: '1px solid var(--border)',
+                        backgroundColor: '#D3E2EC',
+                        borderBottom: '1px solid rgba(58, 42, 30, 0.10)',
                         borderRight: '1px solid var(--border)'
                       }}
                     >
-                      <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--espresso)' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 600, color: '#3A2A1E' }}>
                         {row.label}
                       </div>
-                      <div style={{ fontSize: '10.5px', color: 'var(--muted)' }}>
+                      <div style={{ fontSize: '10.5px', color: '#6B5443' }}>
                         {row.sub}
                       </div>
                     </td>
@@ -1450,7 +1450,7 @@ export default function AppraisalGridSection({
                   <td
                     style={{
                       padding: '12px 18px',
-                      backgroundColor: 'var(--beige, #F2EFEA)',
+                      backgroundColor: '#D3E2EC',
                       borderTop: '1.5px solid var(--border-strong)',
                       borderBottom: '1px solid var(--border)',
                       borderRight: '1px solid var(--border)',
@@ -1522,7 +1522,7 @@ export default function AppraisalGridSection({
                   <td
                     style={{
                       padding: '12px 18px',
-                      backgroundColor: 'var(--beige, #F2EFEA)',
+                      backgroundColor: '#D3E2EC',
                       borderBottom: '1px solid var(--border)',
                       borderRight: '1px solid var(--border)',
                       fontSize: '12px',
@@ -1584,7 +1584,7 @@ export default function AppraisalGridSection({
                   <td
                     style={{
                       padding: '14px 18px',
-                      backgroundColor: 'var(--beige, #F2EFEA)',
+                      backgroundColor: '#D3E2EC',
                       borderBottom: '1px solid var(--border)',
                       borderRight: '1px solid var(--border)',
                       fontSize: '12.5px',
@@ -1644,7 +1644,7 @@ export default function AppraisalGridSection({
                     title={grid.weightFormulaSummary || 'Weight falls with higher gross adjustment %, >±20% size mismatch, older sale date, unverified status, and missing details.'}
                     style={{
                       padding: '12px 18px',
-                      backgroundColor: 'var(--beige, #F2EFEA)',
+                      backgroundColor: '#D3E2EC',
                       borderRight: '1px solid var(--border)',
                       fontSize: '12px',
                       fontWeight: 700,
