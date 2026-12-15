@@ -16,6 +16,7 @@ import AppraisalGridSection from './AppraisalGridSection.jsx';
 import AdjustmentLibraryModal from './AdjustmentLibraryModal.jsx';
 import CompDetailsDrawer from './CompDetailsDrawer.jsx';
 import DealBreakdownSection from './DealBreakdownSection.jsx';
+import DueDiligenceSection from './DueDiligenceSection.jsx';
 import DataCompletenessCard from './DataCompletenessCard.jsx';
 import PasteListingModal from './PasteListingModal.jsx';
 import { mergeCountyDataIntoProperty } from '../../utils/propertyCompleteness.js';
@@ -64,12 +65,13 @@ function calculateMedian(numbers) {
   return (valid[mid - 1] + valid[mid]) / 2;
 }
 
-const VALID_PROPERTY_TABS = ['overview', 'comps', 'appraisal', 'site', 'deal', 'breakdown', 'photos'];
+const VALID_PROPERTY_TABS = ['overview', 'comps', 'appraisal', 'site', 'due_diligence', 'deal', 'breakdown', 'photos'];
 
 function resolvePropertyTabFromSearch(searchStr) {
   const params = new URLSearchParams(searchStr);
   const raw = (params.get('investor_tab') || params.get('tab') || '').toLowerCase();
-  return VALID_PROPERTY_TABS.includes(raw) ? raw : 'overview';
+  const normalized = raw === 'due-diligence' ? 'due_diligence' : raw;
+  return VALID_PROPERTY_TABS.includes(normalized) ? normalized : 'overview';
 }
 
 export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
@@ -3520,6 +3522,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                       { id: 'comps', label: 'VALUE & COMPS', badge: compsBadgeCount },
                       { id: 'appraisal', label: 'APPRAISAL', badge: appraisalBadgeCount },
                       { id: 'site', label: 'SITE & ZONING', badge: siteBadgeCount },
+                      { id: 'due_diligence', label: 'DUE DILIGENCE', badge: 0 },
                       { id: 'deal', label: 'DEAL', badge: dealBadgeCount },
                       { id: 'breakdown', label: 'DEAL BREAKDOWN', badge: 0 },
                       { id: 'photos', label: 'PHOTOS & NOTES', badge: 0 }
@@ -4577,6 +4580,26 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                         setCountyData(cData);
                       }}
                     />
+                  </div>
+
+                  {/* TAB: DUE DILIGENCE */}
+                  <div
+                    role="tabpanel"
+                    id="panel-due_diligence"
+                    aria-labelledby="tab-due_diligence"
+                    style={{ display: activeTab === 'due_diligence' ? 'block' : 'none' }}
+                  >
+                    <SectionErrorBoundary
+                      section="due-diligence(property)"
+                      label="Due Diligence & Risk"
+                      resetKey={activeProperty?.id}
+                    >
+                      <DueDiligenceSection
+                        property={activeProperty}
+                        isActive={activeTab === 'due_diligence'}
+                        showToast={showToast}
+                      />
+                    </SectionErrorBoundary>
                   </div>
 
                   {/* TAB 4: DEAL */}
