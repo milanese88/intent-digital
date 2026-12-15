@@ -11,6 +11,7 @@ import LearningLab from './pages/LearningLab.jsx';
 import LegalPage from './pages/LegalPage.jsx';
 import DealReportPage from './pages/investor/DealReportPage.jsx';
 import ValuationReportPage from './pages/investor/ValuationReportPage.jsx';
+import SharedPropertyPage from './pages/SharedPropertyPage.jsx';
 import { PortalThemeProvider } from './context/PortalThemeContext.jsx';
 import {
   isAllowedAdminPath,
@@ -22,6 +23,9 @@ function resolveInitialPageFromWindow() {
   if (typeof window === 'undefined') return 'home';
 
   const path = window.location.pathname;
+  if (/^\/p\/[A-Za-z0-9_-]+\/?$/.test(path)) {
+    return 'shared-property';
+  }
   if (path.startsWith('/admin/investor/valuation-report/')) {
     const propId = path.split('/admin/investor/valuation-report/')[1]?.split('?')[0]?.split('/')[0];
     return propId ? 'valuation-report' : 'admin-not-found';
@@ -216,6 +220,11 @@ function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  if (currentPage === 'shared-property') {
+    const shareToken = window.location.pathname.split('/p/')[1]?.replace(/\/$/, '') || '';
+    return <SharedPropertyPage token={shareToken} />;
+  }
 
   if (currentPage === 'about') {
     return <About navigateTo={navigateTo} />;
