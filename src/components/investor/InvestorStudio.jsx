@@ -58,6 +58,52 @@ import {
   DarkBand
 } from '../ui';
 
+// Phone layout (bottom tab bar, photo-first header) at 760px wide and below
+const MOBILE_QUERY = '(max-width: 760px)';
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_QUERY).matches : false));
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    if (mq.addEventListener) mq.addEventListener('change', onChange); else mq.addListener(onChange);
+    return () => { if (mq.removeEventListener) mq.removeEventListener('change', onChange); else mq.removeListener(onChange); };
+  }, []);
+  return isMobile;
+}
+
+const MOBILE_TABS = [
+  { id: 'overview', label: 'Overview', icon: <path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" /> },
+  { id: 'comps', label: 'Comps', icon: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></> },
+  { id: 'deal', label: 'Deal', icon: <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /> },
+  { id: 'due_diligence', label: 'Risk', icon: <><path d="M12 3l9 16H3z" /><path d="M12 10v4M12 17h.01" /></> },
+  { id: '__more', label: 'More', icon: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></> }
+];
+const MOBILE_MORE_ITEMS = [
+  { id: 'appraisal', label: 'Appraisal' },
+  { id: 'site', label: 'Site & zoning' },
+  { id: 'max_offer', label: 'Max offer' },
+  { id: 'breakdown', label: 'Deal breakdown' },
+  { id: 'photos', label: 'Photos & notes' }
+];
+
+function MobileIcon({ children }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+  );
+}
+
+function formatShortMoneyMobile(v) {
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  const n = Number(v);
+  const a = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`;
+  return `${sign}$${Math.round(a)}`;
+}
+
 function calculateMedian(numbers) {
   if (!numbers || numbers.length === 0) return null;
   const valid = numbers.filter(n => n != null && !isNaN(n)).sort((a, b) => a - b);
@@ -86,6 +132,8 @@ function resolvePropertyTabFromSearch(searchStr) {
 export default function InvestorStudio({ setActiveDashboardTab, navigateTo, partner = null }) {
   const [properties, setProperties] = useState([]);
   const [shareSheet, setShareSheet] = useState(null); // { property, headline } while the Share panel is open
+  const isMobile = useIsMobile();
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [designLoading, setDesignLoading] = useState(false);
@@ -2359,7 +2407,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
       {/* 1. PROPERTY DETAIL VIEW (When activePropertyId is set)                    */}
       {/* ========================================================================= */}
       {activePropertyId && (
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '36px 24px 60px 24px' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '0 12px 110px' : '36px 24px 60px 24px' }}>
           {activeProperty ? (
             (() => {
               // Flood info (supports both snake_case from /api/site/flood and legacy camelCase)
@@ -2800,11 +2848,113 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
               const siteBadgeCount = (!hasZoningCode ? 1 : 0) + (siteData?.zoningData?.historic_district ? 1 : 0) + (mismatches.length > 0 ? 1 : 0);
               const dealBadgeCount = (hasRentOrArv ? 0 : 1) + (hasInsurance ? 0 : 1) + (hasRate ? 0 : 1) + (profileCash != null && cashNeeded > profileCash ? 1 : 0);
 
+              const openShareSheet = () => {
+                const rawLabel = String(activePricing.headerPriceLabel || 'List price');
+                setShareSheet({
+                  property: activeProperty,
+                  headline: {
+                    refPrice: refPriceNum || null,
+                    refLabel: rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1).toLowerCase(),
+                    estValue: estCurrentValRaw ? Math.round(estCurrentValRaw) : null,
+                    estRangeText: rangeText && !/^Add/.test(rangeText) ? rangeText : null,
+                    estVsRefPct: estVsRefDiffPct,
+                    cashNeeded: underwriteSummary?.results?.cashToClose?.liquidCashNeeded != null ? Math.round(cashNeeded) : null,
+                    monthlyPayment: totalPiti != null ? Math.round(totalPiti) : null,
+                    strategy: activeStrategy,
+                    resultLabel: kpi5Label ? kpi5Label.charAt(0) + kpi5Label.slice(1).toLowerCase() : null,
+                    resultValue: kpi5Value,
+                    resultSub: kpi5Sub,
+                    verdict: verdictSentence || null
+                  }
+                });
+              };
+
+              const mobileHeader = isMobile ? (
+                <div style={{ margin: '0 -12px 14px', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
+                  {partner && (
+                    <div style={{ margin: '10px 12px 0', padding: '10px 14px', borderRadius: '14px', backgroundColor: 'rgba(241, 225, 227, 0.7)', fontSize: '12px', color: '#3A1418', lineHeight: 1.45 }}>
+                      <b style={{ fontWeight: 600 }}>Partner view.</b> Change any number to try a scenario. Nothing is saved.
+                    </div>
+                  )}
+                  <div style={{ position: 'relative', height: '240px', margin: partner ? '10px 0 0' : 0, overflow: 'hidden', backgroundColor: '#2A1E18' }}>
+                    <AerialPhoto
+                      lat={activeProperty.lat}
+                      lng={activeProperty.lng}
+                      coverPhotoUrl={activePropertyCover || activeProperty.cover_photo_url || null}
+                      alt={activeProperty.address}
+                      width={800}
+                      height={480}
+                      aspectRatio="auto"
+                      style={{ width: '100%', height: '100%' }}
+                    />
+                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(27,19,13,0.35) 0%, rgba(27,19,13,0) 32%, rgba(27,19,13,0) 48%, rgba(27,19,13,0.8) 100%)', pointerEvents: 'none' }} />
+                    <div style={{ position: 'absolute', top: '12px', left: '12px', right: '12px', display: 'flex', justifyContent: 'space-between' }}>
+                      {!partner ? (
+                        <button type="button" onClick={handleBackToList} aria-label="Back to saved properties" style={{ width: '38px', height: '38px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '17px', cursor: 'pointer' }}>←</button>
+                      ) : (partner.onBack ? (
+                        <button type="button" onClick={partner.onBack} aria-label="Back to the report" style={{ height: '38px', padding: '0 14px', borderRadius: '999px', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '13px', cursor: 'pointer' }}>← Report</button>
+                      ) : <span />)}
+                      {!partner && (
+                        <button type="button" onClick={openShareSheet} aria-label="Share" style={{ height: '38px', padding: '0 14px', borderRadius: '999px', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '13px', cursor: 'pointer' }}>Share</button>
+                      )}
+                    </div>
+                    <div style={{ position: 'absolute', left: '16px', right: '16px', bottom: '14px', color: '#F2EEE8' }}>
+                      <span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', backgroundColor: '#F1E1E3', color: '#3A1418', fontSize: '10.5px', fontWeight: 600 }}>{formatStatus(activeProperty.status)}</span>
+                      <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 300, fontSize: '24px', lineHeight: 1.12, letterSpacing: '-0.02em', marginTop: '6px' }}>{activeProperty.address}</div>
+                      <div style={{ fontSize: '11.5px', color: '#D9CFC6', marginTop: '3px' }}>
+                        {[activeProperty.city, activeProperty.beds != null ? `${Number(activeProperty.beds)} bd` : null, activeProperty.baths != null ? `${Number(activeProperty.baths)} ba` : null, activeProperty.sqft ? `${Number(activeProperty.sqft).toLocaleString('en-US')} sf` : null].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Key numbers: swipe sideways */}
+                  <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', padding: '12px 12px 4px', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}>
+                    {[
+                      { label: String(activePricing.headerPriceLabel || 'List price'), value: formatShortMoneyMobile(refPriceNum), sub: listPricePps ? `$${listPricePps.toLocaleString('en-US')}/sf` : '' },
+                      { label: 'Est. value', value: formatShortMoneyMobile(estCurrentValRaw), sub: estVsRefDiffPct != null ? `${estVsRefDiffPct >= 0 ? '+' : ''}${estVsRefDiffPct}% vs ask` : rangeText, subColor: estVsRefDiffPct != null ? (estVsRefDiffPct >= 0 ? '#3F6B4E' : '#8A2B2B') : null },
+                      { label: 'Cash needed', value: formatShortMoneyMobile(cashNeeded), sub: '' },
+                      { label: 'Monthly payment', value: totalPiti != null ? `$${Math.round(totalPiti).toLocaleString('en-US')}` : '—', sub: 'PITI + HOA' }
+                    ].map((k) => (
+                      <div key={k.label} style={{ flex: '0 0 auto', minWidth: '128px', scrollSnapAlign: 'start', padding: '11px 13px', borderRadius: '16px', backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(27,19,13,0.04), 0 8px 22px rgba(58,20,24,0.06)' }}>
+                        <div style={{ fontSize: '9.5px', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#8C7F76' }}>{k.label}</div>
+                        <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 300, fontSize: '22px', letterSpacing: '-0.02em', marginTop: '3px', color: '#1B130D' }}>{k.value}</div>
+                        {k.sub ? <div style={{ fontSize: '10.5px', color: k.subColor || '#8C7F76' }}>{k.sub}</div> : null}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Strategy result */}
+                  <div style={{ margin: '10px 12px 0', borderRadius: '16px', padding: '14px 16px', backgroundColor: '#1B130D', color: '#FAF8F4' }}>
+                    <div style={{ fontSize: '9.5px', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#B9AEA2' }}>{kpi5Label}</div>
+                    <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 300, fontSize: '28px', letterSpacing: '-0.02em', marginTop: '2px', color: kpi5IsNegative ? '#F0A8A8' : '#FAF8F4' }}>{kpi5Value}</div>
+                    <div style={{ fontSize: '11.5px', color: '#D9CFC6' }}>{kpi5Sub}</div>
+                  </div>
+
+                  {/* Next step */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab('deal')}
+                    style={{ margin: '10px 12px 0', width: 'calc(100% - 24px)', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '16px', border: 'none', backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(27,19,13,0.04), 0 8px 22px rgba(58,20,24,0.06)', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: '#1B130D' }}
+                  >
+                    <svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0 }}>
+                      <circle cx="50" cy="50" r="40" fill="none" stroke="#EFE6E1" strokeWidth="10" />
+                      <circle cx="50" cy="50" r="40" fill="none" stroke="#3A1418" strokeWidth="10" strokeDasharray={`${Math.round(251 * completedCount / 7)} 251`} transform="rotate(-90 50 50)" />
+                    </svg>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: '13px', fontWeight: 500 }}>Analysis {completedCount} of 7</span>
+                      <span style={{ display: 'block', fontSize: '11.5px', color: '#8C7F76', marginTop: '1px' }}>{missingItems.length > 0 ? `Missing ${missingItems.join(', ')}` : 'All inputs complete'}</span>
+                    </span>
+                    {missingItems.length > 0 && <span style={{ fontSize: '12px', color: '#3A1418' }}>Fix →</span>}
+                  </button>
+                </div>
+              ) : null;
+
               return (
                 <>
                   {/* ========================================================================= */}
                   {/* 1. HEADER                                                                */}
                   {/* ========================================================================= */}
+                  {isMobile ? mobileHeader : (
                   <header style={{ marginBottom: '24px' }}>
                     {partner && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '18px', padding: '12px 16px', borderRadius: '14px', backgroundColor: 'rgba(241, 225, 227, 0.6)', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12.5px', color: '#3A1418' }}>
@@ -3293,10 +3443,12 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       </div>
                     </div>
                   </header>
+                  )}
 
                   {/* ========================================================================= */}
                   {/* 2. DEAL SNAPSHOT BAND (#1B130D, cream text, 20px radius)                  */}
                   {/* ========================================================================= */}
+                  {!isMobile && (
                   <div
                     id="deal-snapshot-band"
                     style={{
@@ -3558,9 +3710,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       </div>
                     </div>
                   </div>
+                  )}
 
                   {/* Data Completeness Card */}
-                  <div style={{ marginBottom: '24px' }}>
+                  {!isMobile && <div style={{ marginBottom: '24px' }}>
                     <DataCompletenessCard
                       property={subjectForAppraisal}
                       countyData={countyData}
@@ -3568,11 +3721,67 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       onRefreshCounty={() => handleOneLookupFill(activeProperty, true)}
                       isRefreshing={isCountyLoading}
                     />
-                  </div>
+                  </div>}
 
                   {/* ========================================================================= */}
                   {/* 3. TABS (Sticky tab bar at top)                                           */}
                   {/* ========================================================================= */}
+                  {isMobile && (
+                    <>
+                      <nav
+                        aria-label="Property sections"
+                        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 80, display: 'flex', padding: '8px 4px calc(10px + env(safe-area-inset-bottom))', backgroundColor: 'rgba(255,255,255,0.96)', borderTop: '1px solid #EFE6E1', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
+                      >
+                        {MOBILE_TABS.map((t) => {
+                          const moreActive = t.id === '__more' && (mobileMoreOpen || MOBILE_MORE_ITEMS.some((m) => m.id === activeTab));
+                          const on = t.id === '__more' ? moreActive : activeTab === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              aria-current={on ? 'page' : undefined}
+                              onClick={() => {
+                                if (t.id === '__more') { setMobileMoreOpen(true); return; }
+                                setMobileMoreOpen(false);
+                                handleSelectTab(t.id);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              style={{ flex: 1, minHeight: '48px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3px', border: 'none', background: 'transparent', color: on ? '#1B130D' : '#A89C93', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '10.5px', fontWeight: on ? 600 : 400, cursor: 'pointer' }}
+                            >
+                              <MobileIcon>{t.icon}</MobileIcon>
+                              {t.label}
+                            </button>
+                          );
+                        })}
+                      </nav>
+
+                      {mobileMoreOpen && (
+                        <div role="dialog" aria-modal="true" aria-label="More tools" onClick={() => setMobileMoreOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90, backgroundColor: 'rgba(27,19,13,0.3)', display: 'flex', alignItems: 'flex-end' }}>
+                          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', backgroundColor: '#FFFFFF', borderRadius: '24px 24px 0 0', padding: '10px 18px calc(24px + env(safe-area-inset-bottom))', fontFamily: 'var(--font-body, Inter, sans-serif)', color: '#1B130D' }}>
+                            <div style={{ width: '40px', height: '4px', borderRadius: '2px', backgroundColor: '#E4DDD3', margin: '0 auto 14px' }} />
+                            <div style={{ fontSize: '10px', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#8C7F76', marginBottom: '4px' }}>More tools</div>
+                            {[...MOBILE_MORE_ITEMS, ...(!partner ? [{ id: '__share', label: 'Share with a partner' }] : [])].map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => {
+                                  setMobileMoreOpen(false);
+                                  if (m.id === '__share') { openShareSheet(); return; }
+                                  handleSelectTab(m.id);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                style={{ width: '100%', minHeight: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 'none', borderTop: '1px solid #F1EAE5', background: 'transparent', padding: '0 2px', fontFamily: 'inherit', fontSize: '15px', color: activeTab === m.id ? '#3A1418' : '#1B130D', fontWeight: activeTab === m.id ? 600 : 400, cursor: 'pointer' }}
+                              >
+                                {m.label}
+                                <span style={{ color: '#B4A79E' }}>›</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {!isMobile && (
                   <div
                     role="tablist"
                     aria-label="Property Detail Tabs"
@@ -3650,6 +3859,16 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       );
                     })}
                   </div>
+                  )}
+
+                  {isMobile && shareSheet && (
+                    <ShareSheet
+                      property={shareSheet.property}
+                      headline={shareSheet.headline}
+                      onClose={() => setShareSheet(null)}
+                      showToast={showToast}
+                    />
+                  )}
 
                   {/* ========================================================================= */}
                   {/* 4. TAB PANELS                                                             */}
