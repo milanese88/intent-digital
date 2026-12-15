@@ -44,7 +44,9 @@ export const CANONICAL_MIGRATION_ORDER = [
   'add_property_permits.sql',
   'add_flip_finder_perf_indexes.sql',
   'drop_redundant_sales_indexes.sql',
-  'add_opportunity_map_and_redfin.sql'
+  'add_opportunity_map_and_redfin.sql',
+  'add_developer_studies.sql',
+  'add_due_diligence.sql'
 ];
 
 /**
@@ -339,6 +341,24 @@ export const MIGRATION_SCHEMA_SIGNATURES = {
       'idx_fldoe_school_grades_county_coords',
       'idx_fdle_agency_stats_lookup'
     ]
+  },
+  'add_developer_studies.sql': {
+    tables: ['developer_studies', 'developer_study_deals'],
+    indexes: [
+      'idx_developer_studies_owner_updated',
+      'idx_developer_study_deals_study',
+      'idx_developer_study_deals_owner'
+    ]
+  },
+  'add_due_diligence.sql': {
+    tables: ['due_diligence_runs'],
+    columns: [
+      { table: 'due_diligence_runs', column: 'owner_email' },
+      { table: 'due_diligence_runs', column: 'property_id' },
+      { table: 'due_diligence_runs', column: 'result' },
+      { table: 'due_diligence_runs', column: 'created_at' }
+    ],
+    indexes: ['idx_due_diligence_runs_owner_property']
   }
 };
 
