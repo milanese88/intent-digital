@@ -196,12 +196,99 @@ export async function createSession(userId, res, req) {
   return token;
 }
 
+
+// ---------------------------------------------------------------------------
+// Partner view (shared property links).
+// A request with header "x-share-token" and NO login cookie is treated as a
+// read-only guest of the property's owner, but ONLY for:
+//   - GET requests (every write is refused),
+//   - the shared property itself (property-scoped APIs must ask for that id),
+//   - a short allowlist of APIs the Studio tools read from.
+// Anything else returns null (= 401), exactly like a logged-out visitor.
+// ---------------------------------------------------------------------------
+const GUEST_PROPERTY_SCOPED = /^\/api\/investor\/(report|comps|photos|deal-breakdowns|permits|mao|analyses|due-diligence|location)$/;
+const GUEST_OPEN_READS = /^\/api\/(county\/(parcel|comps|market|freshness|search)|site\/(flood|zoning)|rates\/reference|investor\/comp-details)$/;
+
+async function resolveShareGuest(req) {
+  const token = String(req?.headers?.['x-share-token'] || '').trim();
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(token)) return null;
+  const method = String(req?.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return null;
+
+  let path = '';
+  try {
+    path = new URL(req.url || '/', 'http://local').pathname.replace(/\/+$/, '');
+  } catch (_) {
+    return null;
+  }
+  const q = req.query || {};
+
+  try {
+    const sql = getDb();
+    const rows = await sql`
+      SELECT s.id, s.owner_email, s.property_id, s.sections, s.expires_at, s.revoked_at,
+             p.parcel_id AS property_parcel_id
+      FROM property_shares s
+      JOIN investor_properties p ON p.id = s.property_id
+      WHERE s.token = ${token}
+      LIMIT 1;
+    `;
+    const share = rows[0];
+    if (!share || share.revoked_at) return null;
+    if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) return null;
+
+    let sections = share.sections || {};
+    if (typeof sections === 'string') {
+      try { sections = JSON.parse(sections); } catch (_) { sections = {}; }
+    }
+    const toolsOn = sections.tools !== false;
+    const reportOn = sections.report !== false;
+    const pid = String(share.property_id);
+
+    let allowed = false;
+    if (path === '/api/investor/properties') {
+      allowed = String(q.id || '') === pid; // single property only, never the list
+    } else if (path === '/api/investor/report') {
+      allowed = reportOn && String(q.property_id || q.propertyId || '') === pid;
+    } else if (path === '/api/investor/profile') {
+      allowed = toolsOn; // profile.js returns generic defaults unless financing is shared
+    } else if (GUEST_PROPERTY_SCOPED.test(path)) {
+      const asked = String(q.property_id || '');
+      const parcelOk = path === '/api/investor/deal-breakdowns' && q.parcel_id && share.property_parcel_id && String(q.parcel_id) === String(share.property_parcel_id);
+      allowed = toolsOn && (asked === pid || Boolean(parcelOk)) && !q.refresh;
+    } else if (GUEST_OPEN_READS.test(path)) {
+      allowed = toolsOn;
+    }
+    if (!allowed) return null;
+
+    return {
+      id: null,
+      email: share.owner_email,
+      username: null,
+      full_name: null,
+      guest: true,
+      share_id: share.id,
+      share_property_id: pid,
+      share_financing: sections.financing === true
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
 export async function getUserFromSession(req) {
   if (req && req._user) return req._user;
   const cookies = parse(req?.headers?.cookie || '');
   const sessionToken = cookies.auth_session;
 
-  if (!sessionToken) return null;
+  if (!sessionToken) {
+    if (req?.headers?.['x-share-token']) {
+      const guest = await resolveShareGuest(req);
+      if (guest && req) req._user = guest;
+      return guest;
+    }
+    return null;
+  }
 
   if (sessionToken.startsWith(`${STATELESS_PREFIX}.`)) {
     return verifyStatelessSessionToken(sessionToken);

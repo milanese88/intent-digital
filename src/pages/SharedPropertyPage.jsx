@@ -1,4 +1,38 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { installPartnerFetch } from '../utils/partnerFetch.js';
+import { PortalThemeProvider, usePortalTheme } from '../context/PortalThemeContext.jsx';
+
+const DealReportPage = lazy(() => import('./investor/DealReportPage.jsx'));
+const InvestorStudio = lazy(() => import('../components/investor/InvestorStudio.jsx'));
+
+const TOOLS = [
+  { tab: 'comps', title: 'Value & comps', sub: 'Sold homes nearby and the value range' },
+  { tab: 'appraisal', title: 'Appraisal', sub: 'Adjust comps line by line' },
+  { tab: 'site', title: 'Site & zoning', sub: 'Zoning, flood, lot and location' },
+  { tab: 'due_diligence', title: 'Due diligence', sub: 'Risk score and red flags' },
+  { tab: 'max_offer', title: 'Max offer', sub: 'The most to pay and still hit the target' },
+  { tab: 'deal', title: 'Deal', sub: 'Rental · Flip · BRRRR · Live-in: try your own numbers' },
+  { tab: 'breakdown', title: 'Deal breakdown', sub: 'Every cost, financing and timeline' }
+];
+
+function readToolFromUrl() {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('tool') ? (params.get('investor_tab') || 'deal') : null;
+}
+
+function ThemedArea({ children }) {
+  const { cssVariables } = usePortalTheme();
+  return (
+    <div id="portal-root" data-look="clean" style={{ ...cssVariables, backgroundColor: 'var(--cream)', color: 'var(--text-2)', fontFamily: 'var(--font-body)', minHeight: '100vh' }}>
+      {children}
+    </div>
+  );
+}
+
+function Loading({ label }) {
+  return <div style={{ padding: '40px 16px', textAlign: 'center', fontFamily: "'Inter', sans-serif", fontSize: '13px', color: '#8C7F76' }}>{label}</div>;
+}
 
 // Public, mobile-first page for a shared property: /p/<token>. No login.
 // Shows only what the owner switched on for this link.
@@ -87,6 +121,30 @@ export default function SharedPropertyPage({ token }) {
   useBrandFonts();
   const [state, setState] = useState({ loading: true, error: null, data: null });
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [tool, setTool] = useState(readToolFromUrl);
+
+  useEffect(() => {
+    const onPop = () => setTool(readToolFromUrl());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const openTool = (tab) => {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.searchParams.set('tool', '1');
+    url.searchParams.set('investor_tab', tab);
+    window.history.pushState({}, '', url.toString());
+    setTool(tab);
+    window.scrollTo({ top: 0 });
+  };
+  const backToReport = () => {
+    const url = new URL(window.location.href);
+    url.search = '';
+    window.history.pushState({}, '', url.toString());
+    setTool(null);
+    window.scrollTo({ top: 0 });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +157,7 @@ export default function SharedPropertyPage({ token }) {
           setState({ loading: false, error: { status: res.status, message: json.error }, data: null });
           return;
         }
+        if (json.property_id) installPartnerFetch(token);
         setState({ loading: false, error: null, data: json });
       } catch (_) {
         if (!cancelled) setState({ loading: false, error: { status: 0, message: 'Check your connection and try again.' }, data: null });
@@ -156,6 +215,29 @@ export default function SharedPropertyPage({ token }) {
         title={state.error.status === 410 ? 'This link is closed' : 'Link not found'}
         body={state.error.message || 'Ask the person who shared it for a new link.'}
       />
+    );
+  }
+
+  const canUseTools = Boolean(d.property_id && s.tools !== false);
+  const showReport = Boolean(d.property_id && s.report !== false);
+
+  if (tool && canUseTools) {
+    return (
+      <PortalThemeProvider>
+        <ThemedArea>
+          <div style={{ position: 'sticky', top: 0, zIndex: 60, display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', backgroundColor: 'rgba(247,242,238,0.94)', borderBottom: '1px solid #EFE6E1', fontFamily: SANS }}>
+            <button type="button" onClick={backToReport} style={{ border: 'none', background: 'transparent', padding: 0, fontSize: '13px', color: C.burgundy, cursor: 'pointer', fontFamily: SANS }}>← Report</button>
+            <span style={{ fontSize: '13px', fontWeight: 500, color: C.espresso, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.address}</span>
+          </div>
+          <Suspense fallback={<Loading label="Opening the tools…" />}>
+            <InvestorStudio
+              partner={{ propertyId: d.property_id, financing: Boolean(s.financing), onBack: backToReport }}
+              setActiveDashboardTab={() => {}}
+              navigateTo={() => {}}
+            />
+          </Suspense>
+        </ThemedArea>
+      </PortalThemeProvider>
     );
   }
 
@@ -244,11 +326,44 @@ export default function SharedPropertyPage({ token }) {
             </div>
           )}
 
+          {canUseTools && (
+            <div style={{ marginTop: '6px' }}>
+              <div style={{ ...LABEL, margin: '6px 0 8px' }}>Use the tools</div>
+              <div style={{ fontSize: '12.5px', color: C.text2, margin: '0 2px 10px', lineHeight: 1.5 }}>Open any tool and move the numbers to try your own scenario. Nothing you change is saved.</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                {TOOLS.map((t) => (
+                  <button
+                    key={t.tab}
+                    type="button"
+                    onClick={() => openTool(t.tab)}
+                    style={{ ...CARD, textAlign: 'left', padding: '14px', cursor: 'pointer', fontFamily: SANS, color: C.espresso, gridColumn: t.tab === 'deal' ? '1 / -1' : 'auto', backgroundColor: t.tab === 'deal' ? C.espresso : CARD.backgroundColor }}
+                  >
+                    <div style={{ fontSize: '14px', fontWeight: 500, color: t.tab === 'deal' ? '#FAF8F4' : C.espresso }}>{t.title} →</div>
+                    <div style={{ fontSize: '11.5px', color: t.tab === 'deal' ? '#D9CFC6' : C.muted, marginTop: '4px', lineHeight: 1.4 }}>{t.sub}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <p style={{ margin: '8px 2px 0', fontSize: '11px', color: C.muted, lineHeight: 1.55 }}>
             Estimates for discussion, not an appraisal or an offer. Numbers as of {d.shared_at ? new Date(d.shared_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'the share date'}.
             {d.expires_at ? ` This link works until ${new Date(d.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : ''}
           </p>
         </div>
+
+        {showReport && (
+          <div style={{ marginTop: '10px' }}>
+            <div style={{ padding: '0 16px' }}>
+              <div style={{ ...LABEL, margin: '10px 0 0' }}>The full deal report</div>
+            </div>
+            <PortalThemeProvider>
+              <Suspense fallback={<Loading label="Loading the full report…" />}>
+                <DealReportPage propertyId={d.property_id} partner={{ financing: Boolean(s.financing) }} navigateTo={() => {}} />
+              </Suspense>
+            </PortalThemeProvider>
+          </div>
+        )}
       </div>
 
       {/* CONTACT BAR */}

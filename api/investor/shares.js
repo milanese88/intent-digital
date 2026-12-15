@@ -10,8 +10,8 @@ import { getDb, parseJsonbObject, sendSafeApiError } from '../_lib/db.js';
 // Only whitelisted, shareable fields are copied into the link's snapshot.
 // Owner email, notes, listing URL, buying profile and cash on hand are never included.
 
-const SECTION_KEYS = ['numbers', 'deal', 'underwrite', 'editable', 'comps', 'photos', 'due_diligence', 'financing'];
-const SECTION_DEFAULTS = { numbers: true, deal: true, underwrite: true, editable: true, comps: true, photos: true, due_diligence: false, financing: false };
+const SECTION_KEYS = ['numbers', 'deal', 'report', 'tools', 'underwrite', 'editable', 'comps', 'photos', 'due_diligence', 'financing'];
+const SECTION_DEFAULTS = { numbers: true, deal: true, report: true, tools: true, underwrite: true, editable: true, comps: true, photos: true, due_diligence: true, financing: false };
 
 const PROPERTY_FIELDS = [
   'address', 'city', 'state', 'zip', 'county', 'property_type', 'units', 'beds', 'baths', 'sqft', 'lot_sqft',
@@ -58,10 +58,14 @@ function cleanHeadline(h = {}) {
   };
 }
 
+// Links always point at the public site, never at a (login-protected) Vercel preview.
+// Override with PUBLIC_SITE_URL in Vercel if the domain changes.
+const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://www.intent-digital.com').replace(/\/+$/, '');
+
 function shareUrl(req, token) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'intent-digital.com';
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  return `${proto}://${host}/p/${token}`;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}/p/${token}`;
+  return `${PUBLIC_SITE_URL}/p/${token}`;
 }
 
 function publicShape(row, req) {

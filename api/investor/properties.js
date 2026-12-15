@@ -764,7 +764,14 @@ export default async function handler(req, res) {
         const singleBc = singleNorm.parcel_id
           ? await fetchBuildingCharacteristicOne(sql, singleNorm.parcel_county || singleNorm.county, singleNorm.parcel_id)
           : null;
-        return res.status(200).json(attachBuildingCharacteristicsToProperty(singleNorm, singleBc));
+        const singleOut = attachBuildingCharacteristicsToProperty(singleNorm, singleBc);
+        if (user.guest) {
+          delete singleOut.notes;
+          delete singleOut.listing_url;
+          delete singleOut.owner_email;
+          delete singleOut.journal_metadata;
+        }
+        return res.status(200).json(singleOut);
       }
 
       let properties = [];

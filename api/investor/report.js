@@ -336,6 +336,14 @@ export default async function handler(req, res) {
     } catch (profErr) {
       console.warn('investor_profile note:', profErr.message);
     }
+    if (user.guest) {
+      if (!user.share_financing) {
+        profile = { liquid_cash: null, reserve_months: profile.reserve_months ?? 6, credit_tier: profile.credit_tier || '740-759', valuation_defaults: profile.valuation_defaults || null };
+      }
+      property.notes = null;
+      property.listing_url = null;
+      property.owner_email = null;
+    }
 
     // 6b. Fetch saved Deal Breakdowns for this property (42P01-safe, owner-scoped)
     let dealBreakdowns = [];

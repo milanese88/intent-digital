@@ -10,14 +10,14 @@ const LABEL = { fontFamily: SANS, fontSize: '10px', fontWeight: 500, letterSpaci
 const SENDER_KEY = 'intent_share_sender';
 
 const SECTION_OPTIONS = [
+  { key: 'photos', label: 'Photos' },
   { key: 'numbers', label: 'Price, value and key numbers' },
   { key: 'deal', label: 'Deal result, cash needed and monthly payment' },
-  { key: 'photos', label: 'Photos' }
+  { key: 'report', label: 'Full deal report (scroll down on the phone)' },
+  { key: 'tools', label: 'Open the tools: Value & comps, Appraisal, Site & zoning, Due diligence, Max offer, Deal, Deal breakdown' },
+  { key: 'financing', label: 'My financing and cash on hand' }
 ];
-const COMING_SOON = [
-  { key: 'underwrite', label: 'Underwrite they can change (Rental · Flip · BRRRR · Live-in)' },
-  { key: 'comps', label: 'Sold comps and map' }
-];
+const COMING_SOON = [];
 
 function Toggle({ on, onChange, disabled = false, label }) {
   return (
@@ -62,7 +62,7 @@ export default function ShareSheet({ property, headline, onClose, showToast }) {
   const [fromEmail, setFromEmail] = useState(savedSender.from_email || '');
   const [note, setNote] = useState('');
   const [expires, setExpires] = useState('14');
-  const [sections, setSections] = useState({ numbers: true, deal: true, photos: true });
+  const [sections, setSections] = useState({ photos: true, numbers: true, deal: true, report: true, tools: true, financing: false });
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
@@ -106,7 +106,7 @@ export default function ShareSheet({ property, headline, onClose, showToast }) {
           from_email: fromEmail,
           note,
           expires_days: expires === 'never' ? null : Number(expires),
-          sections: { ...sections, underwrite: false, editable: false, comps: false, due_diligence: false, financing: false },
+          sections: { ...sections, underwrite: sections.tools, editable: sections.tools, comps: sections.tools || sections.report, due_diligence: sections.tools || sections.report },
           headline
         })
       });
@@ -225,7 +225,7 @@ export default function ShareSheet({ property, headline, onClose, showToast }) {
                   </div>
                 ))}
                 <div style={{ fontSize: '11.5px', color: C.muted, padding: '10px 0 0', borderTop: `1px solid ${C.line}`, lineHeight: 1.5 }}>
-                  Never shared: your buying profile, cash on hand, private notes and listing link. Numbers are frozen as of today; make a new link after you update the analysis.
+                  They can change numbers in the tools to try scenarios, but nothing they change is saved to your account. Never shared: private notes, listing link, and your cash and buying profile (unless you turn it on). The photos and top numbers are frozen as of today; the report and tools always show your latest saved work.
                 </div>
               </div>
             </div>
