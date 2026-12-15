@@ -99,7 +99,8 @@ const STUDIO_MOBILE_CSS = `
 .studio-mobile [role="tabpanel"] [style*="border-radius: 999px"][style*="display: flex"], .studio-mobile [role="tabpanel"] [style*="border-radius: 999px"][style*="display: inline-flex"] { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 
 /* Inputs: comfortable for thumbs, and 16px so iPhone doesn't zoom in */
-.studio-mobile input, .studio-mobile select, .studio-mobile textarea { font-size: 16px !important; min-height: 44px; }
+.studio-mobile input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .studio-mobile select, .studio-mobile textarea { font-size: 16px !important; min-height: 44px; }
+.studio-mobile input[type="checkbox"], .studio-mobile input[type="radio"] { width: 18px; height: 18px; min-height: 0; flex: none; }
 .studio-mobile [role="tabpanel"] button { min-height: 40px; }
 `;
 
@@ -4404,9 +4405,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                               fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
                               fontSize: '11.5px',
                               fontWeight: 700,
-                              letterSpacing: '0.08em',
-                              textTransform: 'uppercase',
-                              color: 'rgba(52, 41, 42, 0.72)'
+                              letterSpacing: isMobile ? 'normal' : '0.08em',
+                              textTransform: isMobile ? 'none' : 'uppercase',
+                              fontSize: isMobile ? '15px' : undefined,
+                              color: isMobile ? '#1B130D' : 'rgba(52, 41, 42, 0.72)'
                             }}>
                               Saved comps ({visibleComps.length}{addedCompsSameNbrhdOnly && subjNbrhd ? ` of ${comps.length}` : ''})
                             </span>
@@ -4468,6 +4470,89 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                                 Show all added comps
                               </Button>
                             </div>
+                          ) : isMobile ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px' }}>
+                            {visibleComps.map((c) => {
+                              const ppsqft = c.price_per_sqft != null
+                                ? Math.round(Number(c.price_per_sqft))
+                                : (c.sold_price && c.sqft ? Math.round(Number(c.sold_price) / Number(c.sqft)) : null);
+                              const condKey = c.condition || 'unknown';
+                              const condMeta = COMP_CONDITIONS[condKey] || COMP_CONDITIONS.unknown;
+                              const condCycle = ['c4', 'c3', 'c2', 'unknown'];
+                              const cycleIdx = condCycle.indexOf(condKey);
+                              const nextCond = condCycle[(cycleIdx >= 0 ? cycleIdx + 1 : 0) % condCycle.length];
+                              const isIncluded = resolveCompIsIncluded(c);
+                              const progress = c.details_progress || computeDetailsProgress(c, { treatLegacyUneditedCountyBooleansAsUnknown: true });
+                              const clues = c.county_clues || formatCountyClues(c);
+                              const isOutlier = Boolean(c.is_outlier || c.adjustments?.is_outlier);
+                              const isVerified = Boolean(c.comp_details_json?.verified);
+                              const sameNbrhdMatch = isCompSameNbrhd(c);
+                              const compConstLabel = formatConstructionTypeLabel(c.construction_type || c.comp_details_json?.construction_type);
+                              const chip = (bg, border, color, weight = 600) => ({ fontSize: '11.5px', fontWeight: weight, padding: '3px 9px', borderRadius: '999px', backgroundColor: bg, border: `1px solid ${border}`, color, whiteSpace: 'nowrap', lineHeight: 1.3, textTransform: 'none', letterSpacing: 'normal' });
+                              const facts = [
+                                c.beds != null || c.baths != null ? `${c.beds ?? '—'} bd · ${c.baths ?? '—'} ba` : null,
+                                compConstLabel,
+                                c.pool === true ? 'Pool' : null,
+                                c.waterfront === true ? 'Waterfront' : null
+                              ].filter(Boolean).join(' · ');
+                              return (
+                                <div key={c.id} style={{ backgroundColor: '#FFFFFF', border: '1px solid #E4DDD3', borderRadius: '16px', padding: '12px', opacity: isIncluded ? 1 : 0.55 }}>
+                                  <div style={{ display: 'flex', gap: '11px', alignItems: 'flex-start' }}>
+                                    <AerialPhoto lat={c.lat} lng={c.lng} alt={c.address} width={120} height={120} aspectRatio="1/1" style={{ width: '58px', height: '58px', borderRadius: '10px', flex: 'none' }} showAttribution={false} />
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'baseline' }}>
+                                        <div style={{ fontSize: '15px', fontWeight: 600, color: '#1B130D', lineHeight: 1.25, minWidth: 0 }}>{c.address}</div>
+                                        <div style={{ fontSize: '15px', fontWeight: 700, color: '#1B130D', whiteSpace: 'nowrap' }}>{c.sold_price ? formatShortMoneyMobile(c.sold_price) : '—'}</div>
+                                      </div>
+                                      <div style={{ fontSize: '12.5px', color: 'rgba(52, 41, 42, 0.62)', marginTop: '2px', lineHeight: 1.35 }}>
+                                        {[c.city, facts].filter(Boolean).join(' · ')}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', marginTop: '11px', backgroundColor: '#FAF8F4', borderRadius: '10px', padding: '8px 6px' }} data-keep-grid="1">
+                                    {[
+                                      ['Sold', formatSoldDate(c.sold_date)],
+                                      ['Sq ft', c.sqft ? Number(c.sqft).toLocaleString() : '—'],
+                                      ['$/sf', ppsqft ? `$${ppsqft}` : '—'],
+                                      ['Distance', c.distance_mi != null ? `${c.distance_mi} mi` : '—']
+                                    ].map(([k, v]) => (
+                                      <div key={k} style={{ textAlign: 'center', minWidth: 0 }}>
+                                        <div style={{ fontSize: '10.5px', color: 'rgba(52, 41, 42, 0.55)' }}>{k}</div>
+                                        <div style={{ fontSize: '13px', fontWeight: 600, color: k === '$/sf' ? '#3A1418' : '#1B130D', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
+                                    <button type="button" onClick={() => handleChangeCompCondition(c, nextCond)} style={{ ...chip(condMeta.bg, `${condMeta.color}40`, condMeta.color, 700), cursor: 'pointer', minHeight: 0 }}>{condMeta.label}</button>
+                                    {c.subdivision_name && <span style={chip('#D3E2EC', '#BDD3E2', '#3A2A1E')}>{c.subdivision_name}</span>}
+                                    {c.nbrhd_cd && <span style={sameNbrhdMatch ? chip('#D3E2EC', '#BDD3E2', '#3A2A1E') : chip('#FFFFFF', 'rgba(52,41,42,0.16)', 'rgba(52,41,42,0.72)', 500)}>{sameNbrhdMatch ? '✓ ' : ''}Nbrhd {c.nbrhd_cd}</span>}
+                                    {clues?.likelyRenovatedLabel && <span style={chip('#FAF8F4', '#E4DDD3', '#34292A', 500)}>{clues.likelyRenovatedLabel}</span>}
+                                    {clues?.unitsLabel && <span style={chip('#FAF8F4', '#E4DDD3', '#34292A', 500)}>{clues.unitsLabel}</span>}
+                                    {isOutlier && <span style={chip('rgba(65,16,27,0.06)', '#41101B', '#41101B', 700)}>Outlier</span>}
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '11px', paddingTop: '10px', borderTop: '1px solid #F0EBE4' }}>
+                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#1B130D', cursor: 'pointer', textTransform: 'none', letterSpacing: 'normal' }}>
+                                      <input type="checkbox" checked={isIncluded} onChange={() => handleToggleInclude(c)} style={{ accentColor: '#3A1418' }} />
+                                      Use in value
+                                    </label>
+                                    <button type="button" onClick={() => handleOpenEditComp(c)} style={{ minHeight: '34px', padding: '0 14px', borderRadius: '999px', border: '1px solid #E4DDD3', backgroundColor: '#FFFFFF', color: '#3A1418', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', textTransform: 'none', letterSpacing: 'normal' }}>
+                                      Details {progress.filledCount != null ? `${progress.filledCount}/${progress.totalCount}` : ''}{isVerified ? ' ✓' : ''} · Edit
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            <div style={{ backgroundColor: '#3A1418', color: '#FAF8F4', borderRadius: '16px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                              <div>
+                                <div style={{ fontSize: '11.5px', opacity: 0.75 }}>Median · {includedComps.length} included</div>
+                                <div style={{ fontSize: '18px', fontWeight: 600, marginTop: '2px' }}>{medianSoldPrice != null ? formatPrice(Math.round(medianSoldPrice)) : '—'}</div>
+                              </div>
+                              <div style={{ textAlign: 'right' }}>
+                                <div style={{ fontSize: '15px', fontWeight: 600 }}>{medianPpsqft != null ? `$${Math.round(medianPpsqft)}/sf` : '—'}</div>
+                                <div style={{ fontSize: '11.5px', opacity: 0.75 }}>{medianSqft != null ? `${Number(Math.round(medianSqft)).toLocaleString()} sq ft` : ''}</div>
+                              </div>
+                            </div>
+                          </div>
                           ) : (
                           <div className="investor-table-wrapper">
                             <table className="investor-comps-table">
