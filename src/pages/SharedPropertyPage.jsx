@@ -226,7 +226,7 @@ export default function SharedPropertyPage({ token }) {
       <PortalThemeProvider>
         <ThemedArea>
           <div style={{ position: 'sticky', top: 0, zIndex: 60, display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', backgroundColor: 'rgba(247,242,238,0.94)', borderBottom: '1px solid #EFE6E1', fontFamily: SANS }}>
-            <button type="button" onClick={backToReport} style={{ border: 'none', background: 'transparent', padding: 0, fontSize: '13px', color: C.burgundy, cursor: 'pointer', fontFamily: SANS }}>← Report</button>
+            <button type="button" onClick={backToReport} style={{ border: 'none', background: 'transparent', padding: 0, fontSize: '13px', color: C.burgundy, cursor: 'pointer', fontFamily: SANS, textTransform: 'none', letterSpacing: 'normal' }}>← Report</button>
             <span style={{ fontSize: '13px', fontWeight: 500, color: C.espresso, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.address}</span>
           </div>
           <Suspense fallback={<Loading label="Opening the tools…" />}>
@@ -266,7 +266,7 @@ export default function SharedPropertyPage({ token }) {
           )}
           <div style={{ position: 'absolute', left: '14px', right: '14px', bottom: '14px', padding: '12px 16px 14px', borderRadius: '18px', backgroundColor: 'rgba(189, 211, 226, 0.94)', color: '#3A2A1E', boxShadow: '0 4px 16px rgba(27, 19, 13, 0.18)' }}>
             <div style={{ ...LABEL, color: '#5A4535' }}>{d.from_name ? `${firstName} shared a property with you` : 'A property shared with you'}</div>
-            <h1 style={{ fontFamily: DISPLAY, fontWeight: 400, fontSize: 'clamp(24px, 7vw, 34px)', lineHeight: 1.08, margin: '6px 0 0', letterSpacing: '-0.02em', color: '#3A2A1E' }}>{p.address || 'Shared property'}</h1>
+            <h1 style={{ fontFamily: DISPLAY, fontWeight: 400, fontSize: 'clamp(19px, 5.4vw, 24px)', lineHeight: 1.15, margin: '5px 0 0', letterSpacing: '-0.02em', color: '#3A2A1E' }}>{p.address || 'Shared property'}</h1>
           </div>
         </div>
 

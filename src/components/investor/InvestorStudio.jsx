@@ -73,6 +73,36 @@ function useIsMobile() {
   return isMobile;
 }
 
+const STUDIO_MOBILE_CSS = `
+/* ---- Phone fit for the property tools (only on screens <= 760px) ---- */
+.studio-mobile { overflow-x: hidden; }
+.studio-mobile, .studio-mobile * { box-sizing: border-box; }
+.studio-mobile [role="tabpanel"] { max-width: 100%; overflow-x: hidden; }
+.studio-mobile [role="tabpanel"] * { max-width: 100%; }
+.studio-mobile [role="tabpanel"] table { max-width: none; }
+.studio-mobile [role="tabpanel"] [style*="overflow-x: auto"], .studio-mobile [role="tabpanel"] [style*="overflow: auto"] { max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+/* Calmer type: no all-caps shouting, smaller display headings */
+.studio-mobile button, .studio-mobile [role="tab"], .studio-mobile label, .studio-mobile [style*="text-transform: uppercase"] { letter-spacing: 0.04em !important; }
+.studio-mobile button { text-transform: none !important; }
+.studio-mobile [role="tabpanel"] h1 { font-size: 26px !important; line-height: 1.15 !important; }
+.studio-mobile [role="tabpanel"] h2 { font-size: 22px !important; line-height: 1.2 !important; }
+.studio-mobile [role="tabpanel"] h3 { font-size: 18px !important; line-height: 1.25 !important; }
+.studio-mobile [role="tabpanel"] [style*="font-size: 4"], .studio-mobile [role="tabpanel"] [style*="font-size: 3"] { font-size: 26px !important; line-height: 1.15 !important; }
+.studio-mobile [role="tabpanel"] [style*="font-size: clamp"] { font-size: 24px !important; line-height: 1.15 !important; }
+
+/* Cards: less padding, no side-by-side columns that squeeze */
+.studio-mobile [role="tabpanel"] [style*="padding: 32px"], .studio-mobile [role="tabpanel"] [style*="padding: 28px"], .studio-mobile [role="tabpanel"] [style*="padding: 26px"], .studio-mobile [role="tabpanel"] [style*="padding: 24px"], .studio-mobile [role="tabpanel"] [style*="padding: 22px"] { padding: 14px !important; }
+.studio-mobile [role="tabpanel"] [style*="padding: 20px"], .studio-mobile [role="tabpanel"] [style*="padding: 18px 20px"] { padding: 12px !important; }
+.studio-mobile [role="tabpanel"] [style*="grid-template-columns"]:not([data-keep-grid]) { grid-template-columns: minmax(0, 1fr) !important; }
+.studio-mobile [role="tabpanel"] [style*="display: flex"][style*="justify-content: space-between"] { flex-wrap: wrap; row-gap: 8px; }
+.studio-mobile [role="tabpanel"] [style*="border-radius: 999px"][style*="display: flex"], .studio-mobile [role="tabpanel"] [style*="border-radius: 999px"][style*="display: inline-flex"] { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+
+/* Inputs: comfortable for thumbs, and 16px so iPhone doesn't zoom in */
+.studio-mobile input, .studio-mobile select, .studio-mobile textarea { font-size: 16px !important; min-height: 44px; }
+.studio-mobile [role="tabpanel"] button { min-height: 40px; }
+`;
+
 const MOBILE_TABS = [
   { id: 'overview', label: 'Overview', icon: <path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" /> },
   { id: 'comps', label: 'Comps', icon: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></> },
@@ -2407,7 +2437,8 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
       {/* 1. PROPERTY DETAIL VIEW (When activePropertyId is set)                    */}
       {/* ========================================================================= */}
       {activePropertyId && (
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '0 12px 110px' : '36px 24px 60px 24px' }}>
+        <div className={isMobile ? 'studio-mobile' : undefined} style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '0 12px 110px' : '36px 24px 60px 24px' }}>
+          {isMobile && <style>{STUDIO_MOBILE_CSS}</style>}
           {activeProperty ? (
             (() => {
               // Flood info (supports both snake_case from /api/site/flood and legacy camelCase)
@@ -2891,17 +2922,15 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                     <div style={{ position: 'absolute', top: '12px', left: '12px', right: '12px', display: 'flex', justifyContent: 'space-between' }}>
                       {!partner ? (
                         <button type="button" onClick={handleBackToList} aria-label="Back to saved properties" style={{ width: '38px', height: '38px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '17px', cursor: 'pointer' }}>←</button>
-                      ) : (partner.onBack ? (
-                        <button type="button" onClick={partner.onBack} aria-label="Back to the report" style={{ height: '38px', padding: '0 14px', borderRadius: '999px', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '13px', cursor: 'pointer' }}>← Report</button>
-                      ) : <span />)}
+                      ) : <span />}
                       {!partner && (
                         <button type="button" onClick={openShareSheet} aria-label="Share" style={{ height: '38px', padding: '0 14px', borderRadius: '999px', border: 'none', backgroundColor: 'rgba(255,255,255,0.9)', color: '#1B130D', fontSize: '13px', cursor: 'pointer' }}>Share</button>
                       )}
                     </div>
                     <div style={{ position: 'absolute', left: '12px', right: '12px', bottom: '12px', padding: '10px 14px 11px', borderRadius: '16px', backgroundColor: 'rgba(189, 211, 226, 0.94)', color: '#3A2A1E', boxShadow: '0 4px 16px rgba(27, 19, 13, 0.18)' }}>
                       <span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', backgroundColor: 'rgba(255, 255, 255, 0.7)', color: '#3A1418', fontSize: '10.5px', fontWeight: 600 }}>{formatStatus(activeProperty.status)}</span>
-                      <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 400, fontSize: '23px', lineHeight: 1.12, letterSpacing: '-0.02em', marginTop: '6px', color: '#3A2A1E' }}>{activeProperty.address}</div>
-                      <div style={{ fontSize: '11.5px', color: '#5A4535', marginTop: '3px' }}>
+                      <div style={{ fontFamily: 'var(--font-display, "Inter Tight", sans-serif)', fontWeight: 400, fontSize: '18px', lineHeight: 1.15, letterSpacing: '-0.01em', marginTop: '5px', color: '#3A2A1E' }}>{activeProperty.address}</div>
+                      <div style={{ fontSize: '11px', color: '#5A4535', marginTop: '2px' }}>
                         {[activeProperty.city, activeProperty.beds != null ? `${Number(activeProperty.beds)} bd` : null, activeProperty.baths != null ? `${Number(activeProperty.baths)} ba` : null, activeProperty.sqft ? `${Number(activeProperty.sqft).toLocaleString('en-US')} sf` : null].filter(Boolean).join(' · ')}
                       </div>
                     </div>
