@@ -46,7 +46,8 @@ export const CANONICAL_MIGRATION_ORDER = [
   'drop_redundant_sales_indexes.sql',
   'add_opportunity_map_and_redfin.sql',
   'add_developer_studies.sql',
-  'add_due_diligence.sql'
+  'add_due_diligence.sql',
+  'add_mao_columns.sql'
 ];
 
 /**
@@ -359,6 +360,21 @@ export const MIGRATION_SCHEMA_SIGNATURES = {
       { table: 'due_diligence_runs', column: 'created_at' }
     ],
     indexes: ['idx_due_diligence_runs_owner_property']
+  },
+  'add_mao_columns.sql': {
+    tables: ['mao_history'],
+    columns: [
+      { table: 'investor_properties', column: 'mao_assumptions' },
+      { table: 'investor_properties', column: 'mao_result' },
+      { table: 'investor_properties', column: 'mao_updated_at' },
+      { table: 'investor_profile', column: 'mao_defaults' },
+      { table: 'mao_history', column: 'arv' },
+      { table: 'mao_history', column: 'asking_price' },
+      { table: 'mao_history', column: 'comps_used' },
+      { table: 'mao_history', column: 'assumptions' },
+      { table: 'mao_history', column: 'result' }
+    ],
+    indexes: ['idx_mao_history_owner_property']
   }
 };
 

@@ -17,12 +17,16 @@ import AdjustmentLibraryModal from './AdjustmentLibraryModal.jsx';
 import CompDetailsDrawer from './CompDetailsDrawer.jsx';
 import DealBreakdownSection from './DealBreakdownSection.jsx';
 import DueDiligenceSection from './DueDiligenceSection.jsx';
+import MaxOfferSection from './MaxOfferSection.jsx';
+import MaoBadge from './MaoBadge.jsx';
+import { comparePropertiesByMaoGap } from './maoEngine.js';
 import DataCompletenessCard from './DataCompletenessCard.jsx';
 import PasteListingModal from './PasteListingModal.jsx';
 import { mergeCountyDataIntoProperty } from '../../utils/propertyCompleteness.js';
 import SectionErrorBoundary from '../ui/SectionErrorBoundary.jsx';
 import FlipBuildFinder from './FlipBuildFinder.jsx';
 import OpportunityMap from './OpportunityMap.jsx';
+import ShareSheet from './ShareSheet.jsx';
 import DeveloperStudies from './DeveloperStudies.jsx';
 import {
   computeAppraisalGrid,
@@ -65,17 +69,23 @@ function calculateMedian(numbers) {
   return (valid[mid - 1] + valid[mid]) / 2;
 }
 
-const VALID_PROPERTY_TABS = ['overview', 'comps', 'appraisal', 'site', 'due_diligence', 'deal', 'breakdown', 'photos'];
+const VALID_PROPERTY_TABS = ['overview', 'comps', 'appraisal', 'site', 'due_diligence', 'max_offer', 'deal', 'breakdown', 'photos'];
 
 function resolvePropertyTabFromSearch(searchStr) {
   const params = new URLSearchParams(searchStr);
   const raw = (params.get('investor_tab') || params.get('tab') || '').toLowerCase();
-  const normalized = raw === 'due-diligence' ? 'due_diligence' : raw;
+  const normalized =
+    raw === 'due-diligence'
+      ? 'due_diligence'
+      : raw === 'max-offer' || raw === 'mao'
+        ? 'max_offer'
+        : raw;
   return VALID_PROPERTY_TABS.includes(normalized) ? normalized : 'overview';
 }
 
 export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
   const [properties, setProperties] = useState([]);
+  const [shareSheet, setShareSheet] = useState(null); // { property, headline } while the Share panel is open
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [designLoading, setDesignLoading] = useState(false);
@@ -173,6 +183,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
 
   // Buying profile state
   const [buyingProfile, setBuyingProfile] = useState(null);
+  const [propertySortBy, setPropertySortBy] = useState('newest'); // 'newest' | 'mao_gap'
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
@@ -1646,43 +1657,50 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
     return map[type] || type;
   };
 
-  // Filter properties in memory based on search filters (list view)
-  const filteredProperties = properties.filter((p) => {
-    if (appliedFilters.location) {
-      const q = appliedFilters.location;
-      const addrMatch = p.address && p.address.toLowerCase().includes(q);
-      const cityMatch = p.city && p.city.toLowerCase().includes(q);
-      const zipMatch = p.zip && p.zip.toLowerCase().includes(q);
-      const countyMatch = p.county && p.county.toLowerCase().includes(q);
-      if (!addrMatch && !cityMatch && !zipMatch && !countyMatch) {
-        return false;
-      }
-    }
-
-    if (appliedFilters.type !== 'all') {
-      if (appliedFilters.type === 'condo_townhome') {
-        if (p.property_type !== 'condo' && p.property_type !== 'townhome') {
+  // Filter & sort properties in memory based on search filters + gap-to-MAO ranking
+  const filteredProperties = properties
+    .filter((p) => {
+      if (appliedFilters.location) {
+        const q = appliedFilters.location;
+        const addrMatch = p.address && p.address.toLowerCase().includes(q);
+        const cityMatch = p.city && p.city.toLowerCase().includes(q);
+        const zipMatch = p.zip && p.zip.toLowerCase().includes(q);
+        const countyMatch = p.county && p.county.toLowerCase().includes(q);
+        if (!addrMatch && !cityMatch && !zipMatch && !countyMatch) {
           return false;
         }
-      } else if (p.property_type !== appliedFilters.type) {
-        return false;
       }
-    }
 
-    if (appliedFilters.strategy !== 'all') {
-      if (p.strategy !== appliedFilters.strategy) {
-        return false;
+      if (appliedFilters.type !== 'all') {
+        if (appliedFilters.type === 'condo_townhome') {
+          if (p.property_type !== 'condo' && p.property_type !== 'townhome') {
+            return false;
+          }
+        } else if (p.property_type !== appliedFilters.type) {
+          return false;
+        }
       }
-    }
 
-    if (appliedFilters.fitsLiveIn) {
-      if (!evaluateLiveInFit(p, buyingProfile).fits) {
-        return false;
+      if (appliedFilters.strategy !== 'all') {
+        if (p.strategy !== appliedFilters.strategy) {
+          return false;
+        }
       }
-    }
 
-    return true;
-  });
+      if (appliedFilters.fitsLiveIn) {
+        if (!evaluateLiveInFit(p, buyingProfile).fits) {
+          return false;
+        }
+      }
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (propertySortBy === 'mao_gap') {
+        return comparePropertiesByMaoGap(a, b, buyingProfile);
+      }
+      return 0;
+    });
 
   const isFiltered =
     Boolean(appliedFilters.location) ||
@@ -2807,6 +2825,35 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                           {designLoading ? 'Opening...' : 'Design this property \u2192'}
                         </Button>
 
+                        {/* SHARE: private phone link */}
+                        <Button
+                          variant="secondary"
+                          title="Share a private link that opens on any phone"
+                          onClick={() => {
+                            const rawLabel = String(activePricing.headerPriceLabel || 'List price');
+                            const refLabel = rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1).toLowerCase();
+                            setShareSheet({
+                              property: activeProperty,
+                              headline: {
+                                refPrice: refPriceNum || null,
+                                refLabel,
+                                estValue: estCurrentValRaw ? Math.round(estCurrentValRaw) : null,
+                                estRangeText: rangeText && !/^Add/.test(rangeText) ? rangeText : null,
+                                estVsRefPct: estVsRefDiffPct,
+                                cashNeeded: underwriteSummary?.results?.cashToClose?.liquidCashNeeded != null ? Math.round(cashNeeded) : null,
+                                monthlyPayment: totalPiti != null ? Math.round(totalPiti) : null,
+                                strategy: activeStrategy,
+                                resultLabel: kpi5Label ? kpi5Label.charAt(0) + kpi5Label.slice(1).toLowerCase() : null,
+                                resultValue: kpi5Value,
+                                resultSub: kpi5Sub,
+                                verdict: verdictSentence || null
+                              }
+                            });
+                          }}
+                        >
+                          SHARE
+                        </Button>
+
                         {/* EDIT Outline Pill */}
                         <Button
                           variant="secondary"
@@ -2823,6 +2870,15 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                         >
                           EXPORT PDF
                         </Button>
+
+                        {shareSheet && (
+                          <ShareSheet
+                            property={shareSheet.property}
+                            headline={shareSheet.headline}
+                            onClose={() => setShareSheet(null)}
+                            showToast={showToast}
+                          />
+                        )}
 
                         {/* SAVE ANALYSIS Burgundy Pill */}
                         <Button
@@ -3523,6 +3579,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                       { id: 'appraisal', label: 'APPRAISAL', badge: appraisalBadgeCount },
                       { id: 'site', label: 'SITE & ZONING', badge: siteBadgeCount },
                       { id: 'due_diligence', label: 'DUE DILIGENCE', badge: 0 },
+                      { id: 'max_offer', label: 'MAX OFFER', badge: 0 },
                       { id: 'deal', label: 'DEAL', badge: dealBadgeCount },
                       { id: 'breakdown', label: 'DEAL BREAKDOWN', badge: 0 },
                       { id: 'photos', label: 'PHOTOS & NOTES', badge: 0 }
@@ -4602,6 +4659,39 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                     </SectionErrorBoundary>
                   </div>
 
+                  {/* TAB: MAX OFFER (MAO) */}
+                  <div
+                    role="tabpanel"
+                    id="panel-max_offer"
+                    aria-labelledby="tab-max_offer"
+                    style={{ display: activeTab === 'max_offer' ? 'block' : 'none' }}
+                  >
+                    <SectionErrorBoundary
+                      section="max-offer(property)"
+                      label="Max Allowable Offer"
+                      resetKey={activeProperty?.id}
+                    >
+                      <MaxOfferSection
+                        property={activeProperty}
+                        siteData={siteData}
+                        comps={comps}
+                        appraisalArvGrid={appraisalArvGrid}
+                        appraisalAsIsGrid={appraisalAsIsGrid}
+                        rawCompValue={rawCompValue}
+                        underwriteSummary={underwriteSummary}
+                        profile={buyingProfile}
+                        isActive={activeTab === 'max_offer'}
+                        onPropertyUpdate={(updated) => {
+                          setProperties((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+                        }}
+                        onUpdateProfile={(updatedProfile) => {
+                          setBuyingProfile(updatedProfile);
+                        }}
+                        showToast={showToast}
+                      />
+                    </SectionErrorBoundary>
+                  </div>
+
                   {/* TAB 4: DEAL */}
                   <div
                     role="tabpanel"
@@ -5286,7 +5376,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                             <span style={{ fontWeight: 600, color: 'var(--espresso, #1E1509)' }}>{pricePerSqft}</span>
                           </div>
 
-                          <LiveInFitBadge property={p} profile={buyingProfile} compact />
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                            <LiveInFitBadge property={p} profile={buyingProfile} compact />
+                            <MaoBadge property={p} profile={buyingProfile} compact />
+                          </div>
                         </div>
                       </div>
                     );
@@ -5462,6 +5555,41 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                     Clear filters
                   </Button>
                 )}
+
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    color: 'var(--espresso, #1B130D)'
+                  }}
+                >
+                  <span>Sort:</span>
+                  <select
+                    aria-label="Sort saved properties"
+                    value={propertySortBy}
+                    onChange={(e) => setPropertySortBy(e.target.value)}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '999px',
+                      border: '1px solid var(--border, #E4DDD3)',
+                      backgroundColor: '#FFFFFF',
+                      color: 'var(--espresso, #1B130D)',
+                      fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="newest">Newest saved</option>
+                    <option value="mao_gap">Rank my saved properties by gap to MAO</option>
+                  </select>
+                </label>
 
                 <Button
                   variant="secondary"
@@ -5733,8 +5861,9 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo }) {
                           </div>
                         )}
 
-                        <div style={{ marginBottom: '14px' }}>
+                        <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                           <LiveInFitBadge property={p} profile={buyingProfile} compact />
+                          <MaoBadge property={p} profile={buyingProfile} compact />
                         </div>
 
                         {/* Bottom Row */}

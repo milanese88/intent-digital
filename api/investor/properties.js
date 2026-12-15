@@ -54,8 +54,38 @@ function normalizePropertyJsonb(row) {
     boat_lift: row.boat_lift !== undefined ? row.boat_lift : (asIs.boat_lift ?? null),
     construction_type: row.construction_type !== undefined
       ? row.construction_type
-      : (asIs.construction_type && asIs.construction_type !== 'unknown' ? asIs.construction_type : null)
+      : (asIs.construction_type && asIs.construction_type !== 'unknown' ? asIs.construction_type : null),
+    mao_assumptions: parseJsonbObject(row.mao_assumptions),
+    mao_result: parseJsonbObject(row.mao_result),
+    mao_updated_at: row.mao_updated_at || null
   };
+}
+
+async function attachMaoFieldsToProperties(sql, cleanEmail, list) {
+  if (!Array.isArray(list) || list.length === 0) return list;
+  const ids = list.map((p) => p?.id).filter(Boolean);
+  if (ids.length === 0) return list;
+  try {
+    const maoRows = await sql`
+      SELECT id, mao_assumptions, mao_result, mao_updated_at
+      FROM investor_properties
+      WHERE lower(owner_email) = ${cleanEmail} AND id = ANY(${ids})
+    `;
+    const byId = new Map(maoRows.map((r) => [r.id, r]));
+    return list.map((p) => {
+      const m = byId.get(p.id);
+      if (!m) return p;
+      return {
+        ...p,
+        mao_assumptions: parseJsonbObject(m.mao_assumptions),
+        mao_result: parseJsonbObject(m.mao_result),
+        mao_updated_at: m.mao_updated_at || null
+      };
+    });
+  } catch (err) {
+    if (err?.code === '42703') return list;
+    throw err;
+  }
 }
 
 async function syncPropertyExtraColumns(sql, cleanEmail, id, data) {
@@ -729,7 +759,8 @@ export default async function handler(req, res) {
           return res.status(404).json({ error: 'Property not found.' });
         }
 
-        const singleNorm = normalizePropertyJsonb(rows[0]);
+        const singleWithMao = await attachMaoFieldsToProperties(sql, cleanEmail, [rows[0]]);
+        const singleNorm = normalizePropertyJsonb(singleWithMao[0]);
         const singleBc = singleNorm.parcel_id
           ? await fetchBuildingCharacteristicOne(sql, singleNorm.parcel_county || singleNorm.county, singleNorm.parcel_id)
           : null;
@@ -901,12 +932,13 @@ export default async function handler(req, res) {
         }
       }
 
+      const enrichedWithMao = await attachMaoFieldsToProperties(sql, cleanEmail, properties);
       const bcMap = await fetchBuildingCharacteristicsMap(
         sql,
-        properties.map((p) => p.parcel_id).filter(Boolean)
+        enrichedWithMao.map((p) => p.parcel_id).filter(Boolean)
       );
       return res.status(200).json(
-        properties.map((p) => {
+        enrichedWithMao.map((p) => {
           const norm = normalizePropertyJsonb(p);
           const bcRow = norm.parcel_id
             ? lookupBuildingRecord(bcMap, norm.parcel_county || norm.county, norm.parcel_id)
