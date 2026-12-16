@@ -70,8 +70,8 @@ export const CLEAN_LOOK = {
   },
   fonts: {
     headingFont: 'Inter Tight',
-    bodyFont: 'Inter',
-    labelFont: 'Inter'
+    bodyFont: 'Inter Tight',
+    labelFont: 'Inter Tight'
   }
 };
 

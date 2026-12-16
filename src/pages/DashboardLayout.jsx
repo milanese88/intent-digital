@@ -26,13 +26,15 @@ function NavIcon({ id }) {
 // Headings set in the display font get the light weight; italic second lines become a quiet tone.
 const CLEAN_CSS = `
 #portal-root[data-look="clean"] {
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --ink: #1B130D;
+  --line: #E4DDD3;
   background-color: #F7F2EE;
-  background-image:
-    radial-gradient(900px 600px at 90% -10%, rgba(241, 225, 227, 0.9) 0%, rgba(241, 225, 227, 0) 70%),
-    radial-gradient(700px 520px at -10% 105%, rgba(243, 233, 225, 0.9) 0%, rgba(243, 233, 225, 0) 70%);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
+#portal-root[data-look="clean"] ::selection { background: #BDD3E2; color: #1B130D; }
+#portal-root[data-look="clean"] :focus-visible { outline: 2px solid #3A1418; outline-offset: 2px; }
 #portal-root[data-look="clean"] :is(h1, h2, h3)[style*="font-display"],
 #portal-root[data-look="clean"] :is(h1, h2, h3)[style*="font-serif"],
 #portal-root[data-look="clean"] :is(h1, h2, h3)[style*="font-heading"],
@@ -46,10 +48,29 @@ const CLEAN_CSS = `
   font-style: normal;
   color: var(--muted);
 }
-#portal-root[data-look="clean"] .portal-nav-item:hover {
-  background: rgba(255, 255, 255, 0.6);
+#portal-root[data-look="clean"] .portal-rail .portal-nav-item:hover {
+  background: rgba(237, 228, 218, 0.07);
+  color: #FFFFFF;
 }
+#portal-root[data-look="clean"] .portal-rail .portal-nav-item:active { transform: translateY(1px); }
+#portal-root[data-look="clean"] .portal-rail :focus-visible { outline-color: #BDD3E2; }
 `;
+
+function MonogramMark({ size = 34, light = true }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        width: `${size}px`, height: `${size}px`, flexShrink: 0,
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        border: `1px solid ${light ? 'rgba(237, 228, 218, 0.55)' : 'rgba(27, 19, 13, 0.7)'}`,
+        color: light ? '#FAF8F4' : '#1B130D',
+        fontFamily: "'Inter Tight', sans-serif", fontWeight: 400,
+        fontSize: `${Math.round(size * 0.4)}px`, letterSpacing: '0.02em'
+      }}
+    >FN</span>
+  );
+}
 
 export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -99,30 +120,31 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
         <button
           key={tab.id}
           type="button"
-          className={isSelected ? '' : 'portal-nav-item'}
+          className="portal-nav-item"
           onClick={() => handleTabClick(tab.id)}
           aria-current={isSelected ? 'page' : undefined}
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '12px',
+            gap: '11px',
             width: '100%',
-            padding: '10px 12px',
+            minHeight: '38px',
+            padding: '0 11px',
             border: 'none',
-            borderRadius: '12px',
-            background: isSelected ? '#FFFFFF' : 'transparent',
-            boxShadow: isSelected ? '0 1px 2px rgba(27, 19, 13, 0.06), 0 4px 12px rgba(27, 19, 13, 0.04)' : 'none',
-            color: isSelected ? '#1B130D' : '#5E544C',
-            fontFamily: 'var(--font-body)',
+            borderRadius: '4px',
+            background: isSelected ? 'rgba(237, 228, 218, 0.1)' : 'transparent',
+            color: isSelected ? '#FFFFFF' : 'rgba(237, 228, 218, 0.72)',
+            fontFamily: "'Inter Tight', sans-serif",
             fontSize: '13.5px',
             fontWeight: isSelected ? 500 : 400,
             textAlign: 'left',
             cursor: 'pointer',
-            transition: 'background-color 0.15s ease'
+            transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.1s ease'
           }}
         >
           <NavIcon id={tab.id} />
-          {tab.label}
+          <span style={{ flex: 1 }}>{tab.label}</span>
+          {isSelected && <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#BDD3E2' }} />}
         </button>
       );
     }
@@ -154,17 +176,17 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
   };
 
   const SidebarContent = () => (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: clean ? 'transparent' : 'var(--sidebar-bg)' }}>
+    <div className={clean ? 'portal-rail' : undefined} style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: clean ? '#1B130D' : 'var(--sidebar-bg)' }}>
       {clean ? (
         <a
           href="#"
           onClick={(e) => { e.preventDefault(); if (navigateTo) navigateTo('home'); }}
-          style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '26px 22px 22px', textDecoration: 'none', color: '#1B130D' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '11px', padding: '24px 18px 22px', textDecoration: 'none', color: '#FAF8F4' }}
         >
-          <img src="/intent-digital-logo-web.png" alt="Intent Digital Logo" style={{ width: '34px', height: '34px', objectFit: 'contain' }} />
+          <MonogramMark size={34} light />
           <span>
-            <span style={{ display: 'block', fontFamily: "'Instrument Serif', Georgia, serif", fontSize: '21px', lineHeight: 1 }}>Intent Digital</span>
-            <span style={{ display: 'block', marginTop: '5px', fontFamily: 'var(--font-body)', fontSize: '9.5px', fontWeight: 500, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#8C7F76' }}>Owner portal</span>
+            <span style={{ display: 'block', fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '16px', letterSpacing: '-0.01em', lineHeight: 1.1 }}>Florencia Nuñez</span>
+            <span style={{ display: 'block', marginTop: '4px', fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.04em', color: 'rgba(237, 228, 218, 0.55)' }}>Owner portal</span>
           </span>
         </a>
       ) : (
@@ -195,7 +217,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
       </nav>
 
       <div style={{ marginTop: 'auto', padding: clean ? '0 12px' : '0 16px', display: 'flex', flexDirection: 'column', gap: clean ? '2px' : '8px' }}>
-        <div style={{ height: '1px', backgroundColor: clean ? '#EFE6E1' : 'var(--border)', margin: clean ? '12px 10px 10px' : '16px 8px 8px 8px' }} />
+        <div style={{ height: '1px', backgroundColor: clean ? 'rgba(237, 228, 218, 0.14)' : 'var(--border)', margin: clean ? '12px 6px 10px' : '16px 8px 8px 8px' }} />
         {bottomTabs.map(renderTab)}
       </div>
 
@@ -207,7 +229,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
             border: 'none',
             fontFamily: 'var(--font-body)',
             fontSize: '12px',
-            color: 'var(--muted)',
+            color: clean ? 'rgba(237, 228, 218, 0.55)' : 'var(--muted)',
             cursor: 'pointer',
             padding: '12px 14px',
             width: '100%',
@@ -238,20 +260,17 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
 
       {/* DESKTOP SIDEBAR */}
       {clean ? (
-        <div className="dashboard-sidebar desktop-only" style={{ width: '264px', flexShrink: 0, padding: '20px 0 20px 20px', boxSizing: 'border-box', position: 'sticky', top: 0, height: '100vh' }}>
-          <aside style={{
-            height: '100%',
-            overflowY: 'auto',
-            borderRadius: '22px',
-            backgroundColor: 'rgba(255, 255, 255, 0.72)',
-            border: '1px solid rgba(255, 255, 255, 0.9)',
-            boxShadow: '0 1px 2px rgba(27, 19, 13, 0.04), 0 12px 32px rgba(58, 20, 24, 0.06)',
-            backdropFilter: 'blur(14px)',
-            WebkitBackdropFilter: 'blur(14px)'
-          }}>
-            <SidebarContent />
-          </aside>
-        </div>
+        <aside className="dashboard-sidebar desktop-only" style={{
+          width: '228px',
+          flexShrink: 0,
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
+          overflowY: 'auto',
+          backgroundColor: '#1B130D'
+        }}>
+          <SidebarContent />
+        </aside>
       ) : (
         <aside className="dashboard-sidebar desktop-only" style={{
           width: '280px',
@@ -279,19 +298,26 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '16px 24px',
-          backgroundColor: clean ? 'rgba(247, 242, 238, 0.92)' : 'var(--sidebar-bg)',
-          borderBottom: '1px solid var(--border)',
+          backgroundColor: clean ? 'rgba(247, 242, 238, 0.96)' : 'var(--sidebar-bg)',
+          borderBottom: clean ? '1px solid #E4DDD3' : '1px solid var(--border)',
           position: 'sticky',
           top: 0,
           zIndex: 40
         }}>
-          <img src="/intent-digital-logo-web.png" alt="Intent Digital Logo" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
+          {clean ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', color: '#1B130D' }}>
+              <MonogramMark size={30} light={false} />
+              <span style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '16px', letterSpacing: '-0.01em' }}>Florencia Nuñez</span>
+            </span>
+          ) : (
+            <img src="/intent-digital-logo-web.png" alt="Intent Digital Logo" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
+          )}
           <button
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open menu"
-            style={{ background: 'none', border: 'none', fontSize: '24px', color: 'var(--sidebar-text)', cursor: 'pointer' }}
+            style={{ background: 'none', border: 'none', width: '44px', height: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: clean ? '#1B130D' : 'var(--sidebar-text)', cursor: 'pointer' }}
           >
-            ☰
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </header>
 
@@ -317,16 +343,16 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
             left: 0,
             bottom: 0,
             width: '280px',
-            backgroundColor: clean ? '#F7F2EE' : 'var(--sidebar-bg)',
+            backgroundColor: clean ? '#1B130D' : 'var(--sidebar-bg)',
             boxShadow: '4px 0 24px rgba(0,0,0,0.1)',
             animation: 'slideInLeft 0.3s ease forwards'
           }}>
             <button
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close menu"
-              style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', fontSize: '20px', color: 'var(--sidebar-text)', cursor: 'pointer' }}
+              style={{ position: 'absolute', top: '14px', right: '10px', width: '44px', height: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: clean ? '#EDE4DA' : 'var(--sidebar-text)', cursor: 'pointer', zIndex: 1 }}
             >
-              ✕
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
             <SidebarContent />
           </div>

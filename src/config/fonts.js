@@ -201,7 +201,7 @@ export const GOOGLE_HEADING_FONTS = [
     italic: true,
     category: 'sans',
     fallback: 'system-ui, -apple-system, sans-serif',
-    googleParam: 'family=Inter+Tight:ital,wght@0,300;0,400;0,500;1,300',
+    googleParam: 'family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;1,300',
     source: 'google'
   }),
   buildFontEntry({

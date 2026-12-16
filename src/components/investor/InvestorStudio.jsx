@@ -21,6 +21,7 @@ import MaxOfferSection from './MaxOfferSection.jsx';
 import MaoBadge from './MaoBadge.jsx';
 import { comparePropertiesByMaoGap } from './maoEngine.js';
 import DataCompletenessCard from './DataCompletenessCard.jsx';
+import TitleBlock, { SHEET_CODES } from './TitleBlock.jsx';
 import PasteListingModal from './PasteListingModal.jsx';
 import { mergeCountyDataIntoProperty } from '../../utils/propertyCompleteness.js';
 import SectionErrorBoundary from '../ui/SectionErrorBoundary.jsx';
@@ -72,6 +73,39 @@ function useIsMobile() {
   }, []);
   return isMobile;
 }
+
+const DRAWING_SHEET_CSS = `
+/* ---- Drawing sheet look (Clean look inside the portal, and partner links) ---- */
+:is(#portal-root[data-look="clean"], .ds-partner) .ds { --radius-pill: 6px; font-variant-numeric: tabular-nums; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds button[style*="text-transform: uppercase"] { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds button { box-shadow: none !important; font-family: 'Inter Tight', sans-serif; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds button:not(:disabled):active { transform: translateY(1px); }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds button[style*="border-radius: 50px"],
+:is(#portal-root[data-look="clean"], .ds-partner) .ds span[style*="border-radius: 50px"] { border-radius: 4px !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-pill-tag { border-radius: 4px; font-family: 'Inter Tight', sans-serif; font-size: 12px; font-weight: 400; color: #3A2A1E; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-header-image { border-radius: 4px !important; box-shadow: none !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-header-row h1 { font-family: 'Inter Tight', sans-serif !important; font-weight: 300 !important; font-size: clamp(30px, 3.2vw, 40px) !important; letter-spacing: -0.02em !important; }
+
+/* Figures row: white sheet, hairlines between figures (no dark tile) */
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band { background: #FFFFFF !important; color: #1B130D !important; border: 1px solid #E4DDD3; border-radius: 4px !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 18px !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band > div:first-child { gap: 0 !important; flex-wrap: nowrap !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band > div:first-child > div { padding: 16px 20px 15px; border-right: 1px solid #EFE9E1; min-width: 0 !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band > div:first-child > div:last-child { border-right: none; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band span[style*="text-transform: uppercase"] { text-transform: lowercase !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; font-family: 'Inter Tight', sans-serif !important; color: #6B5443 !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band span[style*="text-transform: uppercase"]::first-letter { text-transform: uppercase; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band div[style*="font-display"] { font-family: 'Inter Tight', sans-serif !important; font-weight: 400 !important; font-size: clamp(22px, 2.1vw, 27px) !important; letter-spacing: -0.01em; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="color: rgba(250, 248, 244"] { color: #5E544C !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="color: rgb(250, 248, 244)"] { color: #1B130D !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="color: rgb(165, 214, 167)"] { color: #3F5A3A !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="color: rgb(255, 179, 128)"] { color: #8A5A1F !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="color: rgb(255, 123, 123)"] { color: #8B1E2D !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="color: rgb(189, 211, 226)"] { color: #5E544C !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band > div:nth-child(2) { margin: 0 !important; padding: 12px 20px 14px !important; border-top: 1px solid #EFE9E1 !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band p { font-family: 'Inter Tight', sans-serif !important; font-style: normal !important; font-size: 14.5px !important; color: #1B130D !important; margin-bottom: 10px !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="background-color: rgba(250, 248, 244, 0.15)"] { background-color: #EFE9E1 !important; border-radius: 2px !important; height: 4px !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band [style*="background-color: var(--cream)"] { background-color: #3A1418 !important; border-radius: 2px !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds [role="tab"]:hover { color: #1B130D !important; }
+`;
 
 const STUDIO_MOBILE_CSS = `
 /* ---- Phone fit for the property tools (only on screens <= 760px) ---- */
@@ -2438,8 +2472,9 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
       {/* 1. PROPERTY DETAIL VIEW (When activePropertyId is set)                    */}
       {/* ========================================================================= */}
       {activePropertyId && (
-        <div className={isMobile ? 'studio-mobile' : undefined} style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '0 12px 110px' : '36px 24px 60px 24px' }}>
+        <div className={isMobile ? 'ds studio-mobile' : 'ds'} style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '0 12px 110px' : '36px 24px 60px 24px' }}>
           {isMobile && <style>{STUDIO_MOBILE_CSS}</style>}
+          <style>{DRAWING_SHEET_CSS}</style>
           {activeProperty ? (
             (() => {
               // Flood info (supports both snake_case from /api/site/flood and legacy camelCase)
@@ -3050,7 +3085,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                             });
                           }}
                         >
-                          SHARE
+                          Share deal
                         </Button>
 
                         {/* EDIT Outline Pill */}
@@ -3058,7 +3093,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           variant="secondary"
                           onClick={() => handleOpenEditProperty(activeProperty)}
                         >
-                          EDIT
+                          Edit property
                         </Button>
 
                         {/* EXPORT PDF: opens the full deal report in a new tab and starts Save as PDF */}
@@ -3069,7 +3104,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                             window.open(`/admin/investor/report/${encodeURIComponent(activeProperty.id)}?print=1${isMobile ? '&format=phone' : ''}`, '_blank', 'noopener');
                           }}
                         >
-                          EXPORT PDF
+                          Export PDF
                         </Button>
 
                         {shareSheet && (
@@ -3092,7 +3127,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           disabled={underwriteSummary?.isSaving || underwriteSummary?.isSaveDisabled}
                           title={underwriteSummary?.isSaveDisabled ? 'Enter required deal inputs to save' : 'Save analysis'}
                         >
-                          {underwriteSummary?.isSaving ? 'SAVING...' : 'SAVE ANALYSIS'}
+                          {underwriteSummary?.isSaving ? 'Saving…' : 'Save analysis'}
                         </Button>
                       </div>
                     </div>}
@@ -3226,7 +3261,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            <span>{activeProperty.is_studying ? '★ Studying' : '☆ Pin to Study'}</span>
+                            <span>{activeProperty.is_studying ? 'Studying' : 'Pin to study'}</span>
                           </button>
 
                           <button
@@ -3251,7 +3286,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            <span>📋 Paste listing details</span>
+                            <span>Paste listing details</span>
                           </button>
 
                           <button
@@ -3277,7 +3312,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            <span>{isCountyLoading ? '↻ Syncing…' : '↻ County Record'}</span>
+                            <span>{isCountyLoading ? 'Syncing county…' : 'Sync county record'}</span>
                           </button>
                         </div>
 
@@ -3473,6 +3508,19 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           </span>
                         </div>
                       </div>
+                    
+                      {/* Title block: the property named like a sheet in a drawing set */}
+                      <TitleBlock
+                        folio={activeProperty.parcel_id}
+                        subdivision={subjectForAppraisal.subdivision_name || activeProperty.subdivision_name}
+                        neighborhood={subjectForAppraisal.nbrhd_cd}
+                        strategy={activeStrategy}
+                        analystLabel={partner ? 'Prepared by' : 'Analyst'}
+                        sheetId={activeTab}
+                        progressText={`${completedCount} of 7${missingItems.length ? ` · add ${String(missingItems[0]).toLowerCase()}` : ' · complete'}`}
+                        verdict={verdictSentence}
+                        style={{ flex: '0 1 460px', minWidth: '360px', alignSelf: 'flex-start' }}
+                      />
                     </div>
                   </header>
                   )}
@@ -3821,8 +3869,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       position: 'sticky',
                       top: 0,
                       zIndex: 40,
-                      backgroundColor: 'rgba(250, 248, 244, 0.96)',
-                      backdropFilter: 'blur(10px)',
+                      backgroundColor: 'rgba(247, 242, 238, 0.97)',
                       borderBottom: '1px solid #E4DDD3',
                       marginBottom: '28px',
                       display: 'flex',
@@ -3834,15 +3881,15 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                     }}
                   >
                     {[
-                      { id: 'overview', label: 'OVERVIEW', badge: overviewBadgeCount },
-                      { id: 'comps', label: 'VALUE & COMPS', badge: compsBadgeCount },
-                      { id: 'appraisal', label: 'APPRAISAL', badge: appraisalBadgeCount },
-                      { id: 'site', label: 'SITE & ZONING', badge: siteBadgeCount },
-                      { id: 'due_diligence', label: 'DUE DILIGENCE', badge: 0 },
-                      { id: 'max_offer', label: 'MAX OFFER', badge: 0 },
-                      { id: 'deal', label: 'DEAL', badge: dealBadgeCount },
-                      { id: 'breakdown', label: 'DEAL BREAKDOWN', badge: 0 },
-                      { id: 'photos', label: 'PHOTOS & NOTES', badge: 0 }
+                      { id: 'overview', label: 'Overview', badge: overviewBadgeCount },
+                      { id: 'comps', label: 'Value & comps', badge: compsBadgeCount },
+                      { id: 'appraisal', label: 'Appraisal', badge: appraisalBadgeCount },
+                      { id: 'site', label: 'Site & zoning', badge: siteBadgeCount },
+                      { id: 'due_diligence', label: 'Due diligence', badge: 0 },
+                      { id: 'max_offer', label: 'Max offer', badge: 0 },
+                      { id: 'deal', label: 'Deal', badge: dealBadgeCount },
+                      { id: 'breakdown', label: 'Deal breakdown', badge: 0 },
+                      { id: 'photos', label: 'Photos & notes', badge: 0 }
                     ].map((tab) => {
                       const isSelected = activeTab === tab.id;
                       return (
@@ -3857,12 +3904,12 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                             background: 'none',
                             border: 'none',
                             borderBottom: isSelected ? '2px solid var(--secondary-color, #41101B)' : '2px solid transparent',
-                            padding: '12px 18px',
-                            fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                            fontSize: '11.5px',
-                            fontWeight: isSelected ? 700 : 600,
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
+                            padding: '13px 12px 12px',
+                            fontFamily: "'Inter Tight', sans-serif",
+                            fontSize: '13.5px',
+                            fontWeight: isSelected ? 500 : 400,
+                            letterSpacing: 'normal',
+                            textTransform: 'none',
                             color: isSelected ? 'var(--espresso, #1B130D)' : 'rgba(52, 41, 42, 0.65)',
                             cursor: 'pointer',
                             display: 'inline-flex',
@@ -3872,6 +3919,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                             transition: 'all 0.15s ease'
                           }}
                         >
+                          <span style={{ fontFamily: "var(--font-mono, 'Geist Mono', monospace)", fontSize: '10.5px', color: isSelected ? '#3A1418' : '#9A8E83' }}>{SHEET_CODES[tab.id]}</span>
                           <span>{tab.label}</span>
                           {tab.badge > 0 && (
                             <span style={{
