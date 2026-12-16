@@ -236,6 +236,19 @@ export default function ReportDesignPanel({
         <Row label="Body text" changed={changed('bodySize')} onReset={() => reset('bodySize')}>
           <Slider value={v('bodySize')} min={9} max={18} step={0.5} onChange={(x) => set('bodySize', x)} />
         </Row>
+        <div style={{ borderTop: `1px solid #F0EBE4`, margin: '6px 0 2px' }} />
+        <Row label="Title letter spacing" changed={changed('titleTracking')} onReset={() => reset('titleTracking')}>
+          <Slider value={v('titleTracking')} min={-0.06} max={0.2} step={0.01} onChange={(x) => set('titleTracking', x)} />
+        </Row>
+        <Row label="Text letter spacing" changed={changed('bodyTracking')} onReset={() => reset('bodyTracking')}>
+          <Slider value={v('bodyTracking')} min={-0.03} max={0.12} step={0.01} onChange={(x) => set('bodyTracking', x)} />
+        </Row>
+        <Row label="Line spacing" changed={changed('lineHeight')} onReset={() => reset('lineHeight')}>
+          <Slider value={v('lineHeight')} min={1.1} max={2} step={0.05} onChange={(x) => set('lineHeight', x)} />
+        </Row>
+        <Row label="Page margins" changed={changed('margins')} onReset={() => reset('margins')}>
+          <Seg options={[['narrow', 'Narrow'], ['standard', 'Standard'], ['wide', 'Wide']]} value={v('margins')} onChange={(x) => set('margins', x)} />
+        </Row>
         <Row label="Labels in CAPS" changed={changed('capsLabels')} onReset={() => reset('capsLabels')}>
           <Toggle on={v('capsLabels')} onChange={(x) => set('capsLabels', x)} />
         </Row>

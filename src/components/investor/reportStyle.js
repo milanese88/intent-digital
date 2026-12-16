@@ -17,6 +17,10 @@ export const REPORT_STYLE_KEYS = {
   sectionTitleSize: 'size',
   numberSize: 'size',
   bodySize: 'size',
+  titleTracking: 'em',
+  bodyTracking: 'em',
+  lineHeight: 'ratio',
+  margins: ['narrow', 'standard', 'wide'],
   capsLabels: 'bool',
   titleColor: 'color',
   accentColor: 'color',
@@ -38,6 +42,8 @@ const SIZE_LIMITS = {
   bodySize: [9, 18]
 };
 
+const EM_LIMITS = { titleTracking: [-0.06, 0.2], bodyTracking: [-0.03, 0.12] };
+
 // Starting values shown in the panel when a control is still "as designed"
 export const REPORT_STYLE_BASE = {
   titleFont: 'Instrument Serif',
@@ -48,6 +54,10 @@ export const REPORT_STYLE_BASE = {
   sectionTitleSize: 26,
   numberSize: 18,
   bodySize: 13,
+  titleTracking: 0,
+  bodyTracking: 0,
+  lineHeight: 1.5,
+  margins: 'standard',
   capsLabels: true,
   titleColor: '#34292A',
   accentColor: '#41101B',
@@ -118,6 +128,13 @@ export function sanitizeReportStyle(raw) {
       const n = Number(v);
       const [lo, hi] = SIZE_LIMITS[key] || [8, 72];
       if (Number.isFinite(n)) out[key] = Math.min(hi, Math.max(lo, Math.round(n * 2) / 2));
+    } else if (kind === 'em') {
+      const n = Number(v);
+      const [lo, hi] = EM_LIMITS[key];
+      if (Number.isFinite(n)) out[key] = Math.min(hi, Math.max(lo, Math.round(n * 100) / 100));
+    } else if (kind === 'ratio') {
+      const n = Number(v);
+      if (Number.isFinite(n)) out[key] = Math.min(2, Math.max(1.1, Math.round(n * 20) / 20));
     } else if (kind === 'bool') {
       out[key] = Boolean(v);
     } else if (kind === 'color') {
@@ -165,6 +182,17 @@ export function buildReportStyleCss(raw) {
   if (s.pageTitleSize) add(`${R} h1`, `font-size: ${s.pageTitleSize}px !important; line-height: 1.08 !important;`);
   if (s.sectionTitleSize) add(`${R} section h2, ${R} .rd-title`, `font-size: ${s.sectionTitleSize}px !important; line-height: 1.15 !important;`);
   if (s.bodySize) add(`${R} p, ${R} li, ${R} td, ${R} .rd-body`, `font-size: ${s.bodySize}px !important;`);
+
+  // Letter spacing, line spacing, margins
+  if (s.titleTracking != null) add(titleSel, `letter-spacing: ${s.titleTracking}em !important;`);
+  if (s.bodyTracking != null) add(`${R}, ${R} p, ${R} li, ${R} td, ${R} span:not([style*="text-transform: uppercase"]), ${R} div:not([style*="text-transform: uppercase"])`, `letter-spacing: ${s.bodyTracking}em;`);
+  if (s.lineHeight != null) add(`${R} p, ${R} li, ${R} td, ${R} .rd-body`, `line-height: ${s.lineHeight} !important;`);
+  if (s.margins) {
+    const m = { narrow: '0.4in', standard: '0.6in', wide: '0.9in' }[s.margins];
+    rules.push(`@page { margin: ${m}; }`);
+    const pad = { narrow: '12px', standard: '24px', wide: '48px' }[s.margins];
+    rules.push(`@media screen { ${R} { padding-left: ${pad} !important; padding-right: ${pad} !important; } }`);
+  }
 
   // Numbers
   const numSel = `${R} .rd-num, ${R} [style*="font-size: 16px"][style*="font-weight: 600"]`;
