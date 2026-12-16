@@ -124,6 +124,22 @@ const DRAWING_SHEET_CSS = `
 
 `;
 
+const LIST_QUIET_CSS = `
+/* ---- Investor Studio search header: quiet luxury ---- */
+#portal-root[data-look="clean"] .ds-list-hero .ds-hero-title { font-family: 'Inter Tight', sans-serif !important; font-weight: 100 !important; text-transform: uppercase; letter-spacing: -0.01em !important; line-height: 1.04 !important; }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-bar { border-radius: 0; border: none; box-shadow: none !important; padding: 6px 6px 6px 26px; background: rgba(255, 255, 255, 0.96); }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-bar:focus-within { box-shadow: 0 0 0 1px #FFFFFF !important; }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-label { font-family: 'Inter Tight', sans-serif; font-size: 9.5px; font-weight: 300; letter-spacing: 0.18em; color: #6B5443; }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-input,
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-select { font-family: 'Inter Tight', sans-serif; font-size: 15px; font-weight: 300; color: #1B130D; }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-divider { background: #DCD3C7; height: 32px; }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-btn { border-radius: 0; background: #3A1418; padding: 0 30px; height: 52px; font-family: 'Inter Tight', sans-serif; font-size: 10.5px; font-weight: 400; letter-spacing: 0.18em; }
+#portal-root[data-look="clean"] .ds-list-hero .investor-search-btn:hover { background: #1B130D; }
+#portal-root[data-look="clean"] .ds-list-hero button { text-transform: uppercase !important; }
+#portal-root[data-look="clean"] .investor-compact-card { border-radius: 0 !important; box-shadow: none !important; border: none !important; border-bottom: 1px solid #E4DDD3 !important; background: transparent !important; }
+
+`;
+
 const STUDIO_MOBILE_CSS = `
 /* ---- Phone fit for the property tools (only on screens <= 760px) ---- */
 .studio-mobile { overflow-x: hidden; }
@@ -5280,8 +5296,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
       {/* ========================================================================= */}
       {!activePropertyId && (
         <>
+          <style>{LIST_QUIET_CSS}</style>
           {/* HERO SECTION WITH PHOTO BACKGROUND */}
           <DarkBand
+            className="ds-list-hero"
             photoUrl="/images/investor-hero.jpg"
             photoWebpUrl="/images/investor-hero.webp"
             blendToCream={true}
@@ -5291,29 +5309,27 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
             paddingBottom="120px"
           >
             <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-              <Eyebrow onDark style={{ marginBottom: '16px' }}>
-                INVESTOR STUDIO · PRIVATE
-              </Eyebrow>
-
-              <h1 className="investor-hero-title" style={{
-                fontSize: 'clamp(36px, 4.5vw, 56px)',
-                margin: '0 auto 20px auto',
+              <h1 className="investor-hero-title ds-hero-title" style={{
+                fontSize: 'clamp(38px, 5vw, 66px)',
+                margin: '0 auto 22px auto',
                 textAlign: 'center',
-                maxWidth: '850px',
-                color: 'var(--cream)',
-                textShadow: '0 2px 20px rgba(0, 0, 0, 0.45)'
+                maxWidth: '900px',
+                color: '#FFFFFF',
+                textShadow: '0 2px 24px rgba(27, 19, 13, 0.4)'
               }}>
                 Find the property.<br />
-                <i style={{ fontStyle: 'italic' }}>Know the numbers.</i>
+                Know the numbers.
               </h1>
 
               <p style={{
-                fontFamily: 'var(--font-sans)',
+                fontFamily: "'Inter Tight', sans-serif",
                 fontSize: '15px',
-                color: 'var(--eyebrow-on-dark)',
+                fontWeight: 300,
+                letterSpacing: '0.01em',
+                color: 'rgba(255, 255, 255, 0.88)',
                 margin: '0 auto',
                 maxWidth: '620px',
-                lineHeight: '1.6',
+                lineHeight: '1.7',
                 textAlign: 'center',
                 textShadow: '0 1px 10px rgba(0, 0, 0, 0.5)'
               }}>
@@ -5379,17 +5395,17 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                 </div>
 
                 <button type="submit" className="investor-search-btn">
-                  SEARCH &rarr;
+                  Search
                 </button>
               </div>
 
               {/* Quick Filter Pill: "Fits live-in plan" */}
               <div style={{
-                marginTop: '14px',
+                marginTop: '18px',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
-                gap: '10px',
+                gap: '32px',
                 flexWrap: 'wrap'
               }}>
                 <button
@@ -5399,26 +5415,22 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '7px',
-                    padding: '7px 16px',
-                    borderRadius: '999px',
-                    border: fitsLiveInFilter
-                      ? '1px solid #BDD3E2'
-                      : '1px solid rgba(250, 248, 245, 0.35)',
-                    backgroundColor: fitsLiveInFilter
-                      ? '#BDD3E2'
-                      : 'rgba(250, 248, 245, 0.14)',
-                    color: fitsLiveInFilter ? '#34292A' : '#FAF8F5',
-                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    letterSpacing: '0.06em',
+                    padding: '8px 2px',
+                    borderRadius: 0,
+                    border: 'none',
+                    borderBottom: fitsLiveInFilter ? '1px solid #FFFFFF' : '1px solid rgba(255, 255, 255, 0.45)',
+                    backgroundColor: 'transparent',
+                    color: '#FFFFFF',
+                    fontFamily: "'Inter Tight', sans-serif",
+                    fontSize: '10.5px',
+                    fontWeight: fitsLiveInFilter ? 400 : 300,
+                    letterSpacing: '0.16em',
                     textTransform: 'uppercase',
                     cursor: 'pointer',
-                    backdropFilter: 'blur(6px)',
                     transition: 'all 0.18s ease'
                   }}
                 >
-                  <span>{fitsLiveInFilter ? '✓' : '○'}</span>
+                  <span aria-hidden="true" style={{ width: '9px', height: '9px', border: '1px solid #FFFFFF', backgroundColor: fitsLiveInFilter ? '#FFFFFF' : 'transparent', display: 'inline-block' }} />
                   <span>Fits live-in plan</span>
                 </button>
 
@@ -5429,26 +5441,22 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '7px',
-                    padding: '7px 16px',
-                    borderRadius: '999px',
-                    border: studioMode === 'finder'
-                      ? '1px solid #BDD3E2'
-                      : '1px solid rgba(250, 248, 245, 0.35)',
-                    backgroundColor: studioMode === 'finder'
-                      ? '#BDD3E2'
-                      : 'rgba(250, 248, 245, 0.14)',
-                    color: studioMode === 'finder' ? '#34292A' : '#FAF8F5',
-                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    letterSpacing: '0.06em',
+                    padding: '8px 2px',
+                    borderRadius: 0,
+                    border: 'none',
+                    borderBottom: studioMode === 'finder' ? '1px solid #FFFFFF' : '1px solid rgba(255, 255, 255, 0.45)',
+                    backgroundColor: 'transparent',
+                    color: '#FFFFFF',
+                    fontFamily: "'Inter Tight', sans-serif",
+                    fontSize: '10.5px',
+                    fontWeight: studioMode === 'finder' ? 400 : 300,
+                    letterSpacing: '0.16em',
                     textTransform: 'uppercase',
                     cursor: 'pointer',
-                    backdropFilter: 'blur(6px)',
                     transition: 'all 0.18s ease'
                   }}
                 >
-                  <span>{studioMode === 'finder' ? '✓ Flip & Build Finder' : 'Flip & Build Finder →'}</span>
+                  <span>Flip &amp; build finder</span>
                 </button>
               </div>
             </form>
@@ -5464,46 +5472,44 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
               flexWrap: 'wrap',
               gap: '12px',
               marginTop: '24px',
-              paddingBottom: '14px',
-              borderBottom: '1px solid rgba(52, 41, 42, 0.12)'
+              paddingBottom: 0,
+              borderBottom: '1px solid #DCD3C7'
             }}>
-              <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'inline-flex', gap: '34px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => handleSwitchStudioMode('properties')}
                   style={{
-                    padding: '9px 18px',
-                    borderRadius: '999px',
-                    border: studioMode === 'properties'
-                      ? '1px solid #34292A'
-                      : '1px solid rgba(52, 41, 42, 0.2)',
-                    backgroundColor: studioMode === 'properties' ? '#34292A' : '#FFFFFF',
-                    color: studioMode === 'properties' ? '#FAF8F5' : '#34292A',
-                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
+                    padding: '12px 2px 11px',
+                    borderRadius: 0,
+                    border: 'none',
+                    borderBottom: studioMode === 'properties' ? '1px solid #1B130D' : '1px solid transparent',
+                    backgroundColor: 'transparent',
+                    color: studioMode === 'properties' ? '#1B130D' : '#6B5443',
+                    fontFamily: "'Inter Tight', sans-serif",
+                    fontSize: '11px',
+                    fontWeight: studioMode === 'properties' ? 400 : 300,
+                    letterSpacing: '0.16em',
                     textTransform: 'uppercase',
                     cursor: 'pointer'
                   }}
                 >
-                  My Saved Properties ({properties.length})
+                  My saved properties · {properties.length}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSwitchStudioMode('finder')}
                   style={{
-                    padding: '9px 18px',
-                    borderRadius: '999px',
-                    border: studioMode === 'finder'
-                      ? '1px solid #34292A'
-                      : '1px solid rgba(52, 41, 42, 0.2)',
-                    backgroundColor: studioMode === 'finder' ? '#34292A' : '#FFFFFF',
-                    color: studioMode === 'finder' ? '#FAF8F5' : '#34292A',
-                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
+                    padding: '12px 2px 11px',
+                    borderRadius: 0,
+                    border: 'none',
+                    borderBottom: studioMode === 'finder' ? '1px solid #1B130D' : '1px solid transparent',
+                    backgroundColor: 'transparent',
+                    color: studioMode === 'finder' ? '#1B130D' : '#6B5443',
+                    fontFamily: "'Inter Tight', sans-serif",
+                    fontSize: '11px',
+                    fontWeight: studioMode === 'finder' ? 400 : 300,
+                    letterSpacing: '0.16em',
                     textTransform: 'uppercase',
                     cursor: 'pointer',
                     display: 'inline-flex',
@@ -5513,13 +5519,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                 >
                   <span>Flip &amp; Build Finder</span>
                   <span style={{
-                    padding: '1px 7px',
-                    borderRadius: '999px',
-                    backgroundColor: studioMode === 'finder' ? '#BDD3E2' : 'rgba(189, 211, 226, 0.5)',
-                    color: '#34292A',
+                    color: '#9A8E83',
                     fontSize: '9.5px',
-                    fontWeight: 700,
-                    letterSpacing: '0.06em'
+                    fontWeight: 300,
+                    letterSpacing: '0.14em'
                   }}>
                     DEAL BREAKDOWN
                   </span>
@@ -5528,17 +5531,16 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                   type="button"
                   onClick={() => handleSwitchStudioMode('opportunity_map')}
                   style={{
-                    padding: '9px 18px',
-                    borderRadius: '999px',
-                    border: studioMode === 'opportunity_map'
-                      ? '1px solid #3A1418'
-                      : '1px solid #E4DDD3',
-                    backgroundColor: studioMode === 'opportunity_map' ? '#3A1418' : '#FFFFFF',
-                    color: studioMode === 'opportunity_map' ? '#FAF8F4' : '#1B130D',
-                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
+                    padding: '12px 2px 11px',
+                    borderRadius: 0,
+                    border: 'none',
+                    borderBottom: studioMode === 'opportunity_map' ? '1px solid #1B130D' : '1px solid transparent',
+                    backgroundColor: 'transparent',
+                    color: studioMode === 'opportunity_map' ? '#1B130D' : '#6B5443',
+                    fontFamily: "'Inter Tight', sans-serif",
+                    fontSize: '11px',
+                    fontWeight: studioMode === 'opportunity_map' ? 400 : 300,
+                    letterSpacing: '0.16em',
                     textTransform: 'uppercase',
                     cursor: 'pointer',
                     display: 'inline-flex',
@@ -5548,13 +5550,10 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                 >
                   <span>Opportunity Map</span>
                   <span style={{
-                    padding: '1px 7px',
-                    borderRadius: '999px',
-                    backgroundColor: studioMode === 'opportunity_map' ? 'rgba(250, 248, 244, 0.2)' : '#F2EEE8',
-                    color: studioMode === 'opportunity_map' ? '#FAF8F4' : '#3A1418',
+                    color: '#9A8E83',
                     fontSize: '9.5px',
-                    fontWeight: 700,
-                    letterSpacing: '0.06em'
+                    fontWeight: 300,
+                    letterSpacing: '0.14em'
                   }}>
                     HEATMAP
                   </span>
@@ -5563,15 +5562,16 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                   type="button"
                   onClick={() => handleSwitchStudioMode('developer_studies')}
                   style={{
-                    padding: '9px 18px',
-                    borderRadius: '999px',
-                    border: studioMode === 'developer_studies' ? '1px solid #3A1418' : '1px solid #E4DDD3',
-                    backgroundColor: studioMode === 'developer_studies' ? '#3A1418' : '#FFFFFF',
-                    color: studioMode === 'developer_studies' ? '#FAF8F4' : '#1B130D',
-                    fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
+                    padding: '12px 2px 11px',
+                    borderRadius: 0,
+                    border: 'none',
+                    borderBottom: studioMode === 'developer_studies' ? '1px solid #1B130D' : '1px solid transparent',
+                    backgroundColor: 'transparent',
+                    color: studioMode === 'developer_studies' ? '#1B130D' : '#6B5443',
+                    fontFamily: "'Inter Tight', sans-serif",
+                    fontSize: '11px',
+                    fontWeight: studioMode === 'developer_studies' ? 400 : 300,
+                    letterSpacing: '0.16em',
                     textTransform: 'uppercase',
                     cursor: 'pointer'
                   }}
