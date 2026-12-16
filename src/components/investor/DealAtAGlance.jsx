@@ -66,9 +66,9 @@ function Label({ children }) {
 function Kpi({ label, value, sub, tone }) {
   const t = tone ? toneStyle(tone) : null;
   return (
-    <div style={{ backgroundColor: '#FFFFFF', border: `1px solid ${C.border}`, borderRadius: '12px', padding: '12px 14px', minWidth: 0 }}>
+    <div className="rd-card" style={{ backgroundColor: '#FFFFFF', border: `1px solid ${C.border}`, borderRadius: '12px', padding: '12px 14px', minWidth: 0 }}>
       <Label>{label}</Label>
-      <div style={{ fontSize: '20px', fontWeight: 600, color: t ? t.color : C.espresso, marginTop: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</div>
+      <div className="rd-num" style={{ fontSize: '20px', fontWeight: 600, color: t ? t.color : C.espresso, marginTop: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</div>
       {sub && <div style={{ fontSize: '11.5px', color: C.muted, marginTop: '2px', lineHeight: 1.35 }}>{sub}</div>}
     </div>
   );
@@ -77,7 +77,7 @@ function Kpi({ label, value, sub, tone }) {
 function Block({ title, children, style }) {
   return (
     <div className="avoid-break" style={{ backgroundColor: C.cream, border: `1px solid ${C.border}`, borderRadius: '14px', padding: '14px 16px', ...style }}>
-      <div style={{ fontFamily: HEAD, fontSize: '19px', color: C.espresso, marginBottom: '10px' }}>{title}</div>
+      <div className="rd-title" style={{ fontFamily: HEAD, fontSize: '19px', color: C.espresso, marginBottom: '10px' }}>{title}</div>
       {children}
     </div>
   );
@@ -293,7 +293,7 @@ export default function DealAtAGlance({
   return (
     <div style={{ fontFamily: BODY, color: C.espresso, display: 'flex', flexDirection: 'column', gap: '14px' }}>
       {/* Verdict */}
-      <div className="avoid-break" style={{ backgroundColor: C.burgundy, color: C.cream, borderRadius: '16px', padding: '18px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', alignItems: 'center' }}>
+      <div className="avoid-break rd-banner" style={{ backgroundColor: C.burgundy, color: C.cream, borderRadius: '16px', padding: '18px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', alignItems: 'center' }}>
         <div>
           <div style={{ display: 'inline-block', fontSize: '11px', fontWeight: 600, padding: '3px 10px', borderRadius: '999px', backgroundColor: t.bg === C.blueSoft ? C.blueSoft : '#FFFFFF', color: t.color }}>
             {stratLabel} · {g.tone === 'good' ? 'Good deal' : g.tone === 'bad' ? 'Does not work' : g.tone === 'warn' ? 'Thin margin' : 'Review'}

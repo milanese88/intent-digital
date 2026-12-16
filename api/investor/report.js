@@ -1,4 +1,5 @@
 import { getUserFromSession } from '../_lib/session.js';
+import { sanitizeReportStyle } from '../../src/components/investor/reportStyle.js';
 import { getDb, parseJsonbObject, sendSafeApiError } from '../_lib/db.js';
 import {
   fetchBuildingCharacteristicsMap,
@@ -466,7 +467,26 @@ export default async function handler(req, res) {
       }
     }
 
+    // Report Designer: the owner's default look (used by PDF export and share links)
+    let reportStyle = null;
+    let reportStyleId = null;
+    try {
+      const presetRows = await sql`
+        SELECT id, settings FROM report_presets
+        WHERE lower(owner_email) = ${cleanEmail} AND is_default
+        LIMIT 1;
+      `;
+      if (presetRows[0]) {
+        reportStyle = sanitizeReportStyle(presetRows[0].settings);
+        reportStyleId = user.guest ? null : presetRows[0].id;
+      }
+    } catch (presetErr) {
+      if (presetErr?.code !== '42P01') console.warn('report_presets note:', presetErr.message);
+    }
+
     return res.status(200).json({
+      reportStyle,
+      reportStyleId,
       property,
       analyses,
       selectedAnalysis,

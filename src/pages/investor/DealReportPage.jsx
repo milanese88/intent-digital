@@ -21,6 +21,8 @@ import { resolvePropertyCounty, getPropertyCountyLabel, getCountyAppraiserLabel 
 import { calculateDealBreakdown } from '../../components/investor/dealBreakdownEngine.js';
 import { DEVELOPER_COSTS_DISCLAIMER } from '../../config/developerCosts.js';
 import DealAtAGlance from '../../components/investor/DealAtAGlance.jsx';
+import ReportDesignPanel from '../../components/investor/ReportDesignPanel.jsx';
+import { buildReportStyleCss, fontsInStyle, sanitizeReportStyle, REPORT_STYLE_STARTERS } from '../../components/investor/reportStyle.js';
 
 const REPORT_HEADING_FONT = 'var(--font-heading, "Instrument Serif", Georgia, serif)';
 const REPORT_BODY_FONT = 'var(--font-sans, "Montserrat", sans-serif)';
@@ -356,6 +358,135 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, data, partner]);
+
+  // ---------------- Report Designer (style + presets) ----------------
+  const [reportStyle, setReportStyle] = useState({});
+  const [designOpen, setDesignOpen] = useState(false);
+  const [presets, setPresets] = useState([]);
+  const [presetsSchemaMissing, setPresetsSchemaMissing] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [savedStyleJson, setSavedStyleJson] = useState('{}');
+  const [presetBusy, setPresetBusy] = useState(false);
+  const [presetMessage, setPresetMessage] = useState('');
+  const styleInitRef = useRef(false);
+
+  // Start with the owner's default preset (also what partners see)
+  useEffect(() => {
+    if (!data || styleInitRef.current) return;
+    styleInitRef.current = true;
+    const initial = sanitizeReportStyle(data.reportStyle || {});
+    setReportStyle(initial);
+    setSavedStyleJson(JSON.stringify(initial));
+    if (data.reportStyleId) setSelectedPresetId(data.reportStyleId);
+  }, [data]);
+
+  // Load fonts used by the current style
+  useEffect(() => {
+    fontsInStyle(reportStyle).forEach((f) => loadThemeFont(f));
+  }, [reportStyle]);
+
+  const loadPresets = async () => {
+    if (partner) return;
+    try {
+      const res = await fetch('/api/investor/report-presets');
+      if (!res.ok) return;
+      const json = await res.json();
+      setPresets(Array.isArray(json.items) ? json.items : []);
+      setPresetsSchemaMissing(Boolean(json.schemaNeedsUpdate));
+    } catch (e) { /* presets are optional */ }
+  };
+  useEffect(() => { if (designOpen) loadPresets(); }, [designOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const styleDirty = JSON.stringify(sanitizeReportStyle(reportStyle)) !== savedStyleJson;
+
+  const handleSelectPreset = (value) => {
+    setPresetMessage('');
+    if (!value) {
+      setSelectedPresetId('');
+      setReportStyle({});
+      setSavedStyleJson('{}');
+      return;
+    }
+    if (value.startsWith('starter:')) {
+      const starter = REPORT_STYLE_STARTERS.find((x) => `starter:${x.key}` === value);
+      setSelectedPresetId('');
+      setReportStyle(sanitizeReportStyle(starter?.settings || {}));
+      setSavedStyleJson('{}');
+      setPresetMessage(`Starter "${starter?.name}" applied. Use "Save as new" to keep it.`);
+      return;
+    }
+    const p = presets.find((x) => x.id === value);
+    if (p) {
+      const st = sanitizeReportStyle(p.settings);
+      setSelectedPresetId(p.id);
+      setReportStyle(st);
+      setSavedStyleJson(JSON.stringify(st));
+    }
+  };
+
+  const presetRequest = async (method, body, query = '') => {
+    setPresetBusy(true);
+    setPresetMessage('');
+    try {
+      const res = await fetch(`/api/investor/report-presets${query}`, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `Could not save (HTTP ${res.status}).`);
+      return json;
+    } catch (e) {
+      setPresetMessage(e.message || 'Could not save the preset.');
+      return null;
+    } finally {
+      setPresetBusy(false);
+    }
+  };
+
+  const handleSavePreset = async () => {
+    if (!selectedPresetId) return;
+    const st = sanitizeReportStyle(reportStyle);
+    const json = await presetRequest('PATCH', { id: selectedPresetId, settings: st });
+    if (json?.preset) {
+      setSavedStyleJson(JSON.stringify(st));
+      setPresetMessage('Saved.');
+      loadPresets();
+    }
+  };
+
+  const handleSaveAsNewPreset = async (name) => {
+    const st = sanitizeReportStyle(reportStyle);
+    const json = await presetRequest('POST', { name, settings: st, is_default: presets.length === 0 });
+    if (json?.preset) {
+      setSelectedPresetId(json.preset.id);
+      setSavedStyleJson(JSON.stringify(st));
+      setPresetMessage(json.preset.is_default ? `Saved "${json.preset.name}" as your default.` : `Saved "${json.preset.name}".`);
+      loadPresets();
+    }
+  };
+
+  const handleSetDefaultPreset = async () => {
+    if (!selectedPresetId) return;
+    const json = await presetRequest('PATCH', { id: selectedPresetId, is_default: true });
+    if (json?.preset) {
+      setPresetMessage(`"${json.preset.name}" is now your default for PDFs and share links.`);
+      loadPresets();
+    }
+  };
+
+  const handleDeletePreset = async () => {
+    if (!selectedPresetId) return;
+    const json = await presetRequest('DELETE', null, `?id=${encodeURIComponent(selectedPresetId)}`);
+    if (json?.ok) {
+      setSelectedPresetId('');
+      setSavedStyleJson('{}');
+      setPresetMessage('Preset deleted. The current look stays until you change it.');
+      loadPresets();
+    }
+  };
+
+  const reportStyleCss = useMemo(() => buildReportStyleCss(reportStyle), [reportStyle]);
 
   // Upload exported PDF to Vercel Blob & register under property documents
   const handlePdfUpload = async (e) => {
@@ -707,6 +838,25 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
 
             <button
               type="button"
+              onClick={() => setDesignOpen((o) => !o)}
+              style={{
+                backgroundColor: designOpen ? '#BDD3E2' : '#ffffff',
+                color: '#3A2A1E',
+                border: '1px solid #BDD3E2',
+                borderRadius: '50px',
+                padding: '9px 18px',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                cursor: 'pointer'
+              }}
+            >
+              {designOpen ? 'CLOSE DESIGN' : 'DESIGN ✎'}
+            </button>
+
+            <button
+              type="button"
               id="report-download-pdf-btn"
               onClick={handlePrint}
               style={{
@@ -788,9 +938,32 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
       {/* =================================================================== */}
       {/* REPORT DOCUMENT CONTAINER (Letter Size Format)                     */}
       {/* =================================================================== */}
+      {reportStyleCss && <style>{reportStyleCss}</style>}
+      {designOpen && !partner && (
+        <>
+          <style>{`@media screen and (min-width: 900px) { .rd-shift { padding-left: 360px; } }`}</style>
+          <ReportDesignPanel
+            style={reportStyle}
+            onStyleChange={(next) => { setReportStyle(sanitizeReportStyle(next)); setPresetMessage(''); }}
+            presets={presets}
+            selectedPresetId={selectedPresetId}
+            onSelectPreset={handleSelectPreset}
+            dirty={styleDirty}
+            busy={presetBusy}
+            message={presetMessage}
+            onSave={handleSavePreset}
+            onSaveAsNew={handleSaveAsNewPreset}
+            onSetDefault={handleSetDefaultPreset}
+            onDelete={handleDeletePreset}
+            onClose={() => setDesignOpen(false)}
+            schemaNeedsUpdate={presetsSchemaMissing}
+          />
+        </>
+      )}
+      <div className={designOpen && !partner ? 'rd-shift' : undefined}>
       <div
         id="deal-report-document"
-        className="deal-report-container"
+        className="deal-report-container rd-root"
         style={{
           maxWidth: '850px',
           margin: '32px auto',
@@ -2778,6 +2951,7 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
             <strong>Private internal investment analysis only. Not an appraisal.</strong> All pro forma projections, return estimates, and construction budgets are internal models subject to independent due diligence, contractor bids, and lender qualification.
           </div>
         </footer>
+      </div>
       </div>
     </div>
   );
