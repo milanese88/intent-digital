@@ -17,6 +17,25 @@ export const HOME_CONTENT = {
     ogType: 'website'
   },
 
+  // Quiet-luxury homepage (thin type, full-bleed photo, brown intro band)
+  quiet: {
+    note: 'Interior design & real estate · Broward County, Florida',
+    wordmarkName: 'Florencia Nuñez',
+    wordmarkSub: 'Design · Real estate',
+    heroImage: {
+      src: '/images/inspiration/stucco-and-shadow.webp',
+      alt: 'Cream stucco villa with stone balconies and palm shadows in South Florida light'
+    },
+    heroLine: 'An eye for beauty · a mind for the numbers',
+    band: {
+      title: 'Florencia Nuñez',
+      subtitle: 'Every space, read twice',
+      intro:
+        'I fall for light, texture and proportion, and then I open a spreadsheet. I design interiors and analyze homes across Broward County with tools I built myself, so the mood board and the math always sit on the same page.',
+      cta: { label: 'See how I work', href: '#design', targetId: 'design' }
+    }
+  },
+
   marquee: {
     items: [
       { text: 'Half mood board, half spreadsheet', variant: 'body' },

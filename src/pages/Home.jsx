@@ -8,6 +8,7 @@ import {
 } from '../content/home.js';
 import { newsArticles } from '../data/newsData.js';
 import '../styles/florencia-home.css';
+import '../styles/florencia-quiet.css';
 
 function upsertMetaTag(attrName, attrValue, content) {
   if (typeof document === 'undefined' || !content) return;
@@ -232,39 +233,27 @@ export default function Home({ navigateTo }) {
   const headerAuthCta = isAuthenticated && header.studio ? header.studio : header.login;
 
   return (
-    <div className="florencia-home">
-      {/* 2. TOP MARQUEE (ESPRESSO) */}
-      <div className="fl-marquee" role="region" aria-label="Site marquee">
-        <div className="fl-marquee-track">
-          {[false, true].map((isDuplicate) => (
-            <div
-              key={isDuplicate ? 'dup' : 'main'}
-              className="fl-marquee-group"
-              aria-hidden={isDuplicate ? 'true' : undefined}
-            >
-              {marqueeLoop.map((pass) =>
-                marquee.items.map((item, idx) => (
-                  <React.Fragment key={`${pass}-${idx}`}>
-                    <span className={`fl-marquee-item fl-marquee-item--${item.variant}`}>
-                      {item.text}
-                    </span>
-                    <span className="fl-marquee-dot" aria-hidden="true">
-                      &middot;
-                    </span>
-                  </React.Fragment>
-                ))
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="florencia-home fq">
+      {/* Thin note (replaces the moving marquee) */}
+      <div className="fq-note">{HOME_CONTENT.quiet.note}</div>
+
+      {/* Stage: full-bleed photograph with the header on top */}
+      <div className="fq-stage">
+        <img
+          className="fq-stage-photo"
+          src={HOME_CONTENT.quiet.heroImage.src}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
 
       {/* 2. HEADER */}
-      <header className="fl-header">
+      <header className="fl-header fq-header">
         <div className="fl-container fl-header-inner">
           <a
             href="/"
-            className="fl-wordmark"
+            className="fq-wordmark"
+            aria-label="Florencia Nuñez, home"
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey) return;
               e.preventDefault();
@@ -272,8 +261,8 @@ export default function Home({ navigateTo }) {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            {header.wordmark}
-            <em className="fl-wordmark-period">{header.wordmarkPeriod}</em>
+            <span className="fq-wordmark-name">{HOME_CONTENT.quiet.wordmarkName}</span>
+            <span className="fq-wordmark-sub">{HOME_CONTENT.quiet.wordmarkSub}</span>
           </a>
 
           <nav className="fl-nav" aria-label="Primary">
@@ -347,103 +336,25 @@ export default function Home({ navigateTo }) {
         )}
       </header>
 
+        <section className="fq-hero" aria-label="Introduction">
+          <p className="fq-hero-line">{HOME_CONTENT.quiet.heroLine}</p>
+        </section>
+      </div>
+
       <main>
-        {/* 3a. HERO — FAINT 40PX GRID */}
-        <section className="fl-hero">
-          <div className="fl-container fl-hero-grid">
-            <div>
-              <span className="fl-mono-eyebrow">{hero.monoLabel}</span>
-
-              <h1 className="fl-hero-title">
-                <span className="fl-hero-title-line">{hero.headingLine1}</span>
-                <em className="fl-hero-title-line">{hero.headingLine2Italic}</em>
-              </h1>
-
-              <p className="fl-hero-intro">{hero.intro}</p>
-
-              <div className="fl-hero-actions">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  href={hero.primaryCta.href}
-                  onClick={(e) => handleAction(e, hero.primaryCta)}
-                >
-                  {hero.primaryCta.label}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  href={hero.secondaryCta.href}
-                  onClick={(e) => handleAction(e, hero.secondaryCta)}
-                >
-                  {hero.secondaryCta.label}
-                </Button>
-              </div>
-            </div>
-
-            {/* Right: Arched Portrait + Annotations + Measurement Line */}
-            <div className="fl-portrait-stage">
-              <div className="fl-annot fl-annot--script">
-                <ScriptAccent size="md" color="var(--burgundy)">
-                  {hero.portrait.annotations.scriptNote}
-                </ScriptAccent>
-                <span className="fl-annot-leader" aria-hidden="true" />
-              </div>
-
-              <div className="fl-annot fl-annot--ppsf">
-                <span className="fl-mono-chip">{hero.portrait.annotations.pricePerSqftTag}</span>
-              </div>
-
-              <div className="fl-annot fl-annot--palette">
-                <span className="fl-mono-chip">
-                  <span
-                    className="fl-swatch-dot"
-                    style={{ backgroundColor: hero.portrait.annotations.paletteHex }}
-                    aria-hidden="true"
-                  />
-                  {hero.portrait.annotations.paletteTag}
-                </span>
-              </div>
-
-              <div className="fl-arch-frame">
-                {!portraitMissing ? (
-                  <img
-                    src={hero.portrait.src}
-                    alt={hero.portrait.alt}
-                    fetchPriority="high"
-                    decoding="async"
-                    className="fl-arch-img"
-                    onError={() => setPortraitMissing(true)}
-                  />
-                ) : (
-                  <div
-                    className="fl-arch-placeholder"
-                    role="img"
-                    aria-label={hero.portrait.alt}
-                  >
-                    <div className="fl-arch-placeholder-inner" aria-hidden="true" />
-                    <span className="fl-arch-monogram" aria-hidden="true">
-                      F<em>.</em>
-                    </span>
-                    <span className="fl-arch-placeholder-tag">
-                      {hero.portrait.placeholderMono}
-                    </span>
-                    <span className="fl-arch-placeholder-path">
-                      {hero.portrait.placeholderPath}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="fl-measure">
-                <div className="fl-measure-bar" aria-hidden="true">
-                  <span className="fl-measure-tick" />
-                  <span className="fl-measure-line" />
-                  <span className="fl-measure-tick" />
-                </div>
-                <span className="fl-measure-caption">{hero.portrait.figureCaption}</span>
-              </div>
-            </div>
+        {/* Intro band: warm brown, hairline name */}
+        <section className="fq-band" aria-labelledby="fq-title">
+          <div className="fq-band-inner">
+            <h1 id="fq-title" className="fq-band-title">{HOME_CONTENT.quiet.band.title}</h1>
+            <p className="fq-band-sub">{HOME_CONTENT.quiet.band.subtitle}</p>
+            <p className="fq-band-intro">{HOME_CONTENT.quiet.band.intro}</p>
+            <a
+              href={HOME_CONTENT.quiet.band.cta.href}
+              className="fq-link"
+              onClick={(e) => handleAction(e, HOME_CONTENT.quiet.band.cta)}
+            >
+              {HOME_CONTENT.quiet.band.cta.label}
+            </a>
           </div>
         </section>
 
