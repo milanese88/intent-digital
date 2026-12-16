@@ -3066,7 +3066,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           variant="secondary"
                           title="Open the deal report and save it as a PDF"
                           onClick={() => {
-                            window.open(`/admin/investor/report/${encodeURIComponent(activeProperty.id)}?print=1`, '_blank', 'noopener');
+                            window.open(`/admin/investor/report/${encodeURIComponent(activeProperty.id)}?print=1${isMobile ? '&format=phone' : ''}`, '_blank', 'noopener');
                           }}
                         >
                           EXPORT PDF

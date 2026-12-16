@@ -1,5 +1,5 @@
 import { getUserFromSession } from '../_lib/session.js';
-import { sanitizeReportStyle } from '../../src/components/investor/reportStyle.js';
+import { sanitizeReportStyle, INTENT_MODERN_STYLE } from '../../src/components/investor/reportStyle.js';
 import { getDb, parseJsonbObject, sendSafeApiError } from '../_lib/db.js';
 import {
   fetchBuildingCharacteristicsMap,
@@ -483,6 +483,7 @@ export default async function handler(req, res) {
     } catch (presetErr) {
       if (presetErr?.code !== '42P01') console.warn('report_presets note:', presetErr.message);
     }
+    if (!reportStyle) reportStyle = sanitizeReportStyle(INTENT_MODERN_STYLE);
 
     return res.status(200).json({
       reportStyle,

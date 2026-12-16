@@ -73,8 +73,20 @@ export const REPORT_STYLE_BASE = {
 };
 
 // Ready-made looks to start from (saved as your own presets when you pick "Save as new")
+// "Intent Modern": white pages, cream cards, espresso text, burgundy for decisions,
+// baby blue for highlights. Used when the owner has not saved a default preset.
+export const INTENT_MODERN_STYLE = {
+  titleFont: 'Inter Tight', titleWeight: 300, titleTracking: -0.02, titleColor: '#1B130D',
+  bodyFont: 'Inter', bodyTracking: 0, lineHeight: 1.5, numberWeight: 600,
+  sectionTitleSize: 26, capsLabels: false,
+  accentColor: '#3A1418', bannerColor: '#3A1418', highlightColor: '#BDD3E2',
+  pageBg: '#FFFFFF', cardFill: '#FAF8F4',
+  lines: 'none', lineColor: '#EFE9E1', corners: 'round', shadow: false, dividers: true
+};
+
 export const REPORT_STYLE_STARTERS = [
   { key: 'original', name: 'Original', settings: {} },
+  { key: 'modern', name: 'Intent Modern', settings: INTENT_MODERN_STYLE },
   {
     key: 'clean',
     name: 'Partner · clean',
@@ -226,7 +238,7 @@ export function buildReportStyleCss(raw) {
   if (s.lines === 'bold') add(cardSel, 'border-width: 2px !important;');
   if (s.lineColor && s.lines !== 'none') add(cardSel, `border-color: ${s.lineColor} !important;`);
   if (s.corners) {
-    const r = { square: 0, soft: 8, round: 18 }[s.corners];
+    const r = { square: 0, soft: 8, round: 14 }[s.corners];
     add(`${R} [style*="border-radius"]:not([style*="999px"]):not([style*="50%"])`, `border-radius: ${r}px !important;`);
   }
   if (s.shadow === true) add(`${R} .rd-card, ${R} [style*="border: 1px solid"][style*="background-color: rgb(255, 255, 255)"]`, 'box-shadow: 0 6px 18px rgba(27, 19, 13, 0.08) !important;');
@@ -247,4 +259,34 @@ function isLight(hex) {
 export function fontsInStyle(raw) {
   const s = sanitizeReportStyle(raw);
   return [s.titleFont, s.bodyFont].filter(Boolean);
+}
+
+
+/*
+ * Phone format: a narrow 5 x 9 in page, one column, bigger text,
+ * tables turned into short lists. Used for the Phone PDF and for phones.
+ */
+export function buildPhoneFormatCss() {
+  const R = '#deal-report-document.rd-phone';
+  return `
+@page { size: 5in 9in; margin: 0.32in; }
+@media screen { ${R} { max-width: 480px !important; } }
+${R} { font-size: 15px; }
+${R} [style*="grid-template-columns"]:not([data-keep-grid]) { grid-template-columns: minmax(0, 1fr) !important; }
+${R} [style*="display: flex"] { flex-wrap: wrap; }
+${R} img { max-width: 100% !important; height: auto; }
+${R} h1 { font-size: 30px !important; line-height: 1.1 !important; }
+${R} section h2, ${R} .rd-title { font-size: 22px !important; line-height: 1.2 !important; }
+${R} p, ${R} li { font-size: 14px !important; line-height: 1.55 !important; }
+${R} [style*="font-size: 10"], ${R} [style*="font-size: 9"] { font-size: 11px !important; }
+${R} [style*="font-size: 11px"], ${R} [style*="font-size: 11.5px"], ${R} [style*="font-size: 12px"] { font-size: 12.5px !important; }
+${R} [style*="padding: 32px"], ${R} [style*="padding: 28px"], ${R} [style*="padding: 24px"] { padding: 14px !important; }
+${R} [style*="min-width"] { min-width: 0 !important; }
+${R} table, ${R} tbody, ${R} tr { display: block !important; width: 100% !important; }
+${R} thead { display: none !important; }
+${R} tr { padding: 10px 2px !important; border-bottom: 1px solid #EFE9E1 !important; background: transparent !important; }
+${R} td { display: inline-block !important; padding: 2px 10px 2px 0 !important; border: none !important; text-align: left !important; width: auto !important; font-size: 13px !important; }
+${R} td:first-child { display: block !important; font-size: 14.5px !important; font-weight: 600 !important; padding-bottom: 3px !important; }
+${R} .avoid-break { break-inside: auto; }
+`;
 }

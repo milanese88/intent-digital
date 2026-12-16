@@ -23,7 +23,7 @@ import { DEVELOPER_COSTS_DISCLAIMER } from '../../config/developerCosts.js';
 import DealAtAGlance from '../../components/investor/DealAtAGlance.jsx';
 import CmaCompsMap from '../../components/investor/CmaCompsMap.jsx';
 import ReportDesignPanel from '../../components/investor/ReportDesignPanel.jsx';
-import { buildReportStyleCss, fontsInStyle, sanitizeReportStyle, REPORT_STYLE_STARTERS } from '../../components/investor/reportStyle.js';
+import { buildReportStyleCss, buildPhoneFormatCss, fontsInStyle, sanitizeReportStyle, REPORT_STYLE_STARTERS } from '../../components/investor/reportStyle.js';
 
 const REPORT_HEADING_FONT = 'var(--font-heading, "Instrument Serif", Georgia, serif)';
 const REPORT_BODY_FONT = 'var(--font-sans, "Montserrat", sans-serif)';
@@ -329,7 +329,7 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
   // Print Handler
   const handlePrint = async () => {
     const niceName = formatNiceAddress(property.address || 'Property');
-    const safeTitle = `Deal Report - ${niceName} - ${isoDateStr}`;
+    const safeTitle = `Deal Report - ${niceName}${pdfFormat === 'phone' ? ' - Phone' : ''} - ${isoDateStr}`;
     const originalTitle = document.title;
 
     document.title = safeTitle;
@@ -488,6 +488,15 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
   };
 
   const reportStyleCss = useMemo(() => buildReportStyleCss(reportStyle), [reportStyle]);
+
+  // Page format: Letter (print) or Phone (5 x 9 in, one column). ?format=phone, or phones by default.
+  const [pdfFormat, setPdfFormat] = useState(() => {
+    if (typeof window === 'undefined') return 'letter';
+    const f = new URLSearchParams(window.location.search).get('format');
+    if (f === 'phone' || f === 'letter') return f;
+    return window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? 'phone' : 'letter';
+  });
+  const phoneFormatCss = useMemo(() => (pdfFormat === 'phone' ? buildPhoneFormatCss() : ''), [pdfFormat]);
 
   // Upload exported PDF to Vercel Blob & register under property documents
   const handlePdfUpload = async (e) => {
@@ -837,6 +846,24 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
               {savingDoc ? 'SAVING...' : 'SAVE TO PROPERTY'}
             </button>
 
+            <div role="group" aria-label="PDF format" style={{ display: 'flex', backgroundColor: '#F2EEE8', borderRadius: '999px', padding: '3px' }}>
+              {[['letter', 'Letter'], ['phone', 'Phone']].map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setPdfFormat(val)}
+                  title={val === 'phone' ? 'Narrow 5 x 9 in pages, easy to read on a phone' : 'Standard letter pages for print and desktop'}
+                  style={{
+                    border: 'none', cursor: 'pointer', borderRadius: '999px', padding: '7px 13px',
+                    fontSize: '11.5px', fontWeight: 600, textTransform: 'none', letterSpacing: 'normal',
+                    backgroundColor: pdfFormat === val ? '#FFFFFF' : 'transparent',
+                    color: pdfFormat === val ? '#1B130D' : '#5E544C',
+                    boxShadow: pdfFormat === val ? '0 1px 3px rgba(27,19,13,.1)' : 'none'
+                  }}
+                >{label}</button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={() => setDesignOpen((o) => !o)}
@@ -940,6 +967,7 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
       {/* REPORT DOCUMENT CONTAINER (Letter Size Format)                     */}
       {/* =================================================================== */}
       {reportStyleCss && <style>{reportStyleCss}</style>}
+      {phoneFormatCss && <style>{phoneFormatCss}</style>}
       {designOpen && !partner && (
         <>
           <style>{`@media screen and (min-width: 900px) { .rd-shift { padding-left: 360px; } }`}</style>
@@ -964,7 +992,7 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
       <div className={designOpen && !partner ? 'rd-shift' : undefined}>
       <div
         id="deal-report-document"
-        className="deal-report-container rd-root"
+        className={`deal-report-container rd-root${pdfFormat === 'phone' ? ' rd-phone' : ''}`}
         style={{
           maxWidth: '850px',
           margin: '32px auto',
