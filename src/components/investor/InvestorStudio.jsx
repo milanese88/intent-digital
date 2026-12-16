@@ -3061,11 +3061,13 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           EDIT
                         </Button>
 
-                        {/* EXPORT PDF Outline Pill (Disabled placeholder) */}
+                        {/* EXPORT PDF: opens the full deal report in a new tab and starts Save as PDF */}
                         <Button
                           variant="secondary"
-                          disabled
-                          title="Export PDF (coming soon)"
+                          title="Open the deal report and save it as a PDF"
+                          onClick={() => {
+                            window.open(`/admin/investor/report/${encodeURIComponent(activeProperty.id)}?print=1`, '_blank', 'noopener');
+                          }}
                         >
                           EXPORT PDF
                         </Button>

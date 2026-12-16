@@ -345,6 +345,18 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
     }, 1500);
   };
 
+  // Opened from "Export PDF" (?print=1): open the Save as PDF dialog once the report has loaded
+  const autoPrintDoneRef = useRef(false);
+  useEffect(() => {
+    if (partner || autoPrintDoneRef.current || loading || !data) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('print') !== '1') return;
+    autoPrintDoneRef.current = true;
+    const timer = setTimeout(() => { handlePrint(); }, 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, data, partner]);
+
   // Upload exported PDF to Vercel Blob & register under property documents
   const handlePdfUpload = async (e) => {
     const file = e.target.files?.[0];
