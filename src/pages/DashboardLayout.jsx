@@ -16,7 +16,7 @@ const ICONS = {
 
 function NavIcon({ id }) {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
       {ICONS[id]}
     </svg>
   );
@@ -52,7 +52,7 @@ const CLEAN_CSS = `
   background: rgba(237, 228, 218, 0.07);
   color: #FFFFFF;
 }
-#portal-root[data-look="clean"] .portal-rail button { text-transform: none !important; letter-spacing: normal !important; }
+#portal-root[data-look="clean"] .portal-rail button { text-transform: uppercase !important; letter-spacing: 0.16em !important; }
 #portal-root[data-look="clean"] .portal-rail .portal-nav-item:active { transform: translateY(1px); }
 #portal-root[data-look="clean"] .portal-rail :focus-visible { outline-color: #BDD3E2; }
 `;
@@ -133,21 +133,20 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
             padding: '0 11px',
             border: 'none',
             borderRadius: '4px',
-            background: isSelected ? 'rgba(237, 228, 218, 0.1)' : 'transparent',
-            color: isSelected ? '#FFFFFF' : 'rgba(237, 228, 218, 0.72)',
+            background: 'transparent',
+            color: isSelected ? '#FFFFFF' : 'rgba(234, 223, 210, 0.72)',
             fontFamily: "'Inter Tight', sans-serif",
-            fontSize: '13.5px',
-            fontWeight: isSelected ? 500 : 400,
+            fontSize: '11px',
+            fontWeight: 300,
             textAlign: 'left',
-            textTransform: 'none',
-            letterSpacing: 'normal',
+            textTransform: 'uppercase',
+            letterSpacing: '0.16em',
             cursor: 'pointer',
             transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.1s ease'
           }}
         >
           <NavIcon id={tab.id} />
-          <span style={{ flex: 1 }}>{tab.label}</span>
-          {isSelected && <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#BDD3E2' }} />}
+          <span style={{ flex: 1 }}><span style={{ borderBottom: isSelected ? '1px solid #FFFFFF' : '1px solid transparent', paddingBottom: '2px' }}>{tab.label}</span></span>
         </button>
       );
     }
@@ -179,18 +178,15 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
   };
 
   const SidebarContent = () => (
-    <div className={clean ? 'portal-rail' : undefined} style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: clean ? '#1B130D' : 'var(--sidebar-bg)' }}>
+    <div className={clean ? 'portal-rail' : undefined} style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: clean ? '#3A2A1E' : 'var(--sidebar-bg)' }}>
       {clean ? (
         <a
           href="#"
           onClick={(e) => { e.preventDefault(); if (navigateTo) navigateTo('home'); }}
-          style={{ display: 'flex', alignItems: 'center', gap: '11px', padding: '24px 18px 22px', textDecoration: 'none', color: '#FAF8F4' }}
+          style={{ display: 'block', padding: '30px 18px 26px', textAlign: 'center', textDecoration: 'none', color: '#FAF6F0' }}
         >
-          <MonogramMark size={34} light />
-          <span>
-            <span style={{ display: 'block', fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '16px', letterSpacing: '-0.01em', lineHeight: 1.1 }}>Florencia Nuñez</span>
-            <span style={{ display: 'block', marginTop: '4px', fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.04em', color: 'rgba(237, 228, 218, 0.55)' }}>Owner portal</span>
-          </span>
+          <span style={{ display: 'block', fontFamily: "'Inter Tight', sans-serif", fontWeight: 200, fontSize: '14px', letterSpacing: '0.2em', textTransform: 'uppercase', lineHeight: 1.2 }}>Florencia Nuñez</span>
+          <span style={{ display: 'block', marginTop: '7px', fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '8.5px', letterSpacing: '0.26em', textTransform: 'uppercase', color: 'rgba(234, 223, 210, 0.7)' }}>Owner portal</span>
         </a>
       ) : (
         <div style={{ padding: '40px 24px', textAlign: 'center' }}>
@@ -270,7 +266,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
           top: 0,
           height: '100vh',
           overflowY: 'auto',
-          backgroundColor: '#1B130D'
+          backgroundColor: '#3A2A1E'
         }}>
           <SidebarContent />
         </aside>
@@ -309,8 +305,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
         }}>
           {clean ? (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', color: '#1B130D' }}>
-              <MonogramMark size={30} light={false} />
-              <span style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '16px', letterSpacing: '-0.01em' }}>Florencia Nuñez</span>
+              <span style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 200, fontSize: '14px', letterSpacing: '0.2em', textTransform: 'uppercase' }}>Florencia Nuñez</span>
             </span>
           ) : (
             <img src="/intent-digital-logo-web.png" alt="Intent Digital Logo" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
@@ -346,7 +341,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
             left: 0,
             bottom: 0,
             width: '280px',
-            backgroundColor: clean ? '#1B130D' : 'var(--sidebar-bg)',
+            backgroundColor: clean ? '#3A2A1E' : 'var(--sidebar-bg)',
             boxShadow: '4px 0 24px rgba(0,0,0,0.1)',
             animation: 'slideInLeft 0.3s ease forwards'
           }}>
