@@ -20,6 +20,7 @@ import { BRAND_NAME, DEAL_REPORT_FOOTER } from '../../config/legal.js';
 import { resolvePropertyCounty, getPropertyCountyLabel, getCountyAppraiserLabel } from '../../config/counties.js';
 import { calculateDealBreakdown } from '../../components/investor/dealBreakdownEngine.js';
 import { DEVELOPER_COSTS_DISCLAIMER } from '../../config/developerCosts.js';
+import DealAtAGlance from '../../components/investor/DealAtAGlance.jsx';
 
 const REPORT_HEADING_FONT = 'var(--font-heading, "Instrument Serif", Georgia, serif)';
 const REPORT_BODY_FONT = 'var(--font-sans, "Montserrat", sans-serif)';
@@ -56,6 +57,7 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
   const [options, setOptions] = useState({
     sections: {
       cover: true,
+      summary: true,
       property: true,
       deal: true,
       liveInPlan: true,
@@ -730,6 +732,7 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
           </span>
           {[
             { id: 'cover', label: '01 Cover' },
+            { id: 'summary', label: 'At a Glance' },
             { id: 'property', label: '02 Property' },
             { id: 'deal', label: '03 The Deal' },
             ...(strategy === 'live_in' ? [{ id: 'liveInPlan', label: 'Live-in Plan' }] : []),
@@ -986,6 +989,43 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
                 </span>
               </div>
             </div>
+          </section>
+        )}
+
+        {/* ================================================================= */}
+        {/* AT A GLANCE — what a partner needs to decide                       */}
+        {/* ================================================================= */}
+        {options.sections.summary && (
+          <section className="page-break" style={{ marginBottom: '44px' }}>
+            <div style={{ borderBottom: '1px solid rgba(52, 41, 42, 0.15)', paddingBottom: '8px', marginBottom: '18px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--secondary-color, #41101B)' }}>
+                AT A GLANCE
+              </span>
+              <h2 style={{
+                fontFamily: 'var(--font-display, "Instrument Serif", Georgia, serif)',
+                fontSize: '26px',
+                fontWeight: 400,
+                color: 'var(--espresso, #34292A)',
+                margin: '2px 0 0 0'
+              }}>
+                Is this a good deal?
+              </h2>
+            </div>
+            <DealAtAGlance
+              strategy={strategy}
+              inputs={inputs}
+              results={results}
+              property={property}
+              countyData={countyData}
+              cmaStats={cmaStats}
+              indicatedValues={indicatedValues}
+              subjectSqft={subjectSqft}
+              arvCheck={arvCheck}
+              includedComps={includedComps}
+              closingDetails={closingDetails}
+              liquidDetails={liquidDetails}
+              showFinances={options.includeFinances}
+            />
           </section>
         )}
 
