@@ -21,6 +21,7 @@ import { resolvePropertyCounty, getPropertyCountyLabel, getCountyAppraiserLabel 
 import { calculateDealBreakdown } from '../../components/investor/dealBreakdownEngine.js';
 import { DEVELOPER_COSTS_DISCLAIMER } from '../../config/developerCosts.js';
 import DealAtAGlance from '../../components/investor/DealAtAGlance.jsx';
+import CmaCompsMap from '../../components/investor/CmaCompsMap.jsx';
 import ReportDesignPanel from '../../components/investor/ReportDesignPanel.jsx';
 import { buildReportStyleCss, fontsInStyle, sanitizeReportStyle, REPORT_STYLE_STARTERS } from '../../components/investor/reportStyle.js';
 
@@ -2248,24 +2249,8 @@ export default function DealReportPage({ propertyId, navigateTo, partner = null 
               </h2>
             </div>
 
-            {/* CMA Static Map */}
-            {cmaStaticMap && (
-              <div style={{
-                width: '100%',
-                height: '240px',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                border: '1px solid rgba(52, 41, 42, 0.12)',
-                marginBottom: '20px',
-                backgroundColor: '#e5e7eb'
-              }}>
-                <img
-                  src={cmaStaticMap}
-                  alt="CMA Comps Map"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              </div>
-            )}
+            {/* CMA Comps Map (free OpenFreeMap tiles, prints with the PDF) */}
+            <CmaCompsMap subject={property} comps={includedComps} />
 
             {/* Comps Table */}
             <div style={{
