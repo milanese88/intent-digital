@@ -78,7 +78,8 @@ const DRAWING_SHEET_CSS = `
 /* ---- Drawing sheet look (Clean look inside the portal, and partner links) ---- */
 :is(#portal-root[data-look="clean"], .ds-partner) .ds { --radius-pill: 6px; font-variant-numeric: tabular-nums; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds button[style*="text-transform: uppercase"] { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; }
-:is(#portal-root[data-look="clean"], .ds-partner) .ds button { box-shadow: none !important; font-family: 'Inter Tight', sans-serif; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds button { box-shadow: none !important; font-family: 'Inter Tight', sans-serif; text-transform: none !important; letter-spacing: normal !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover button { min-height: 0; padding: 5px 11px !important; font-size: 12px !important; font-weight: 500 !important; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds button:not(:disabled):active { transform: translateY(1px); }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds button[style*="border-radius: 50px"],
 :is(#portal-root[data-look="clean"], .ds-partner) .ds span[style*="border-radius: 50px"] { border-radius: 4px !important; }
@@ -3140,14 +3141,13 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       flexWrap: 'wrap'
                     }}>
                       {/* Left: Cover/Aerial image ~300x180 with toggle */}
-                      <div className="investor-header-image" style={{
+                      <div className="investor-header-image investor-cover" style={{
                         position: 'relative',
-                        width: '300px',
-                        maxWidth: '100%',
-                        height: '180px',
-                        borderRadius: '16px',
+                        width: '100%',
+                        flexBasis: '100%',
+                        height: 'clamp(240px, 26vw, 340px)',
+                        borderRadius: '4px',
                         overflow: 'hidden',
-                        boxShadow: '0 4px 16px rgba(27, 19, 13, 0.08)',
                         border: '1px solid #E4DDD3',
                         flexShrink: 0
                       }}>
@@ -3162,14 +3162,46 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           style={{ width: '100%', height: '100%' }}
                         />
 
+                        {/* Cover title: address in white on a soft dark shade */}
+                        <div aria-hidden="true" style={{
+                          position: 'absolute', inset: 0, pointerEvents: 'none',
+                          background: 'linear-gradient(180deg, rgba(27, 19, 13, 0) 38%, rgba(27, 19, 13, 0.28) 62%, rgba(27, 19, 13, 0.72) 100%)'
+                        }} />
+                        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 'clamp(16px, 2.2vw, 28px)', zIndex: 2, pointerEvents: 'none' }}>
+                          <h1 style={{
+                            fontFamily: "'Inter Tight', sans-serif",
+                            fontSize: 'clamp(30px, 3.4vw, 46px)',
+                            fontWeight: 300,
+                            lineHeight: 1.05,
+                            letterSpacing: '-0.02em',
+                            color: '#FFFFFF',
+                            margin: 0,
+                            textShadow: '0 1px 12px rgba(27, 19, 13, 0.35)'
+                          }}>
+                            {activeProperty.address}
+                          </h1>
+                          <p style={{
+                            fontFamily: "'Inter Tight', sans-serif",
+                            fontSize: '14px',
+                            color: 'rgba(255, 255, 255, 0.88)',
+                            margin: '6px 0 0 0',
+                            textShadow: '0 1px 8px rgba(27, 19, 13, 0.35)'
+                          }}>
+                            {[
+                              [activeProperty.city, activeProperty.state || 'FL', activeProperty.zip].filter(Boolean).join(', '),
+                              activeProperty.county || activeProperty.parcel_county || 'Broward County'
+                            ].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+
                         {/* Aerial/Photos Toggle Overlay */}
                         <div style={{
                           position: 'absolute',
-                          bottom: '10px',
-                          right: '10px',
+                          top: '14px',
+                          right: '14px',
                           display: 'flex',
                           alignItems: 'center',
-                          backgroundColor: 'rgba(27, 19, 13, 0.85)',
+                          backgroundColor: 'rgba(27, 19, 13, 0.78)',
                           backdropFilter: 'blur(6px)',
                           borderRadius: '50px',
                           padding: '3px',
@@ -3315,33 +3347,6 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                             <span>{isCountyLoading ? 'Syncing county…' : 'Sync county record'}</span>
                           </button>
                         </div>
-
-                        {/* Large Serif H1 Address */}
-                        <h1 style={{
-                          fontFamily: 'var(--font-display, "Atelier Fleur", Georgia, serif)',
-                          fontSize: 'clamp(28px, 3.6vw, 42px)',
-                          fontWeight: 400,
-                          lineHeight: 1.15,
-                          color: 'var(--espresso, #1B130D)',
-                          margin: '0 0 6px 0',
-                          letterSpacing: '-0.02em'
-                        }}>
-                          {activeProperty.address}
-                        </h1>
-
-                        {/* Subtitle: "City, FL ZIP · County · Folio …" */}
-                        <p style={{
-                          fontFamily: 'var(--font-sans, "Montserrat", sans-serif)',
-                          fontSize: '13.5px',
-                          color: 'rgba(52, 41, 42, 0.7)',
-                          margin: '0 0 12px 0'
-                        }}>
-                          {[
-                            [activeProperty.city, activeProperty.state || 'FL', activeProperty.zip].filter(Boolean).join(', '),
-                            activeProperty.county || activeProperty.parcel_county || 'Broward County',
-                            `Folio ${activeProperty.parcel_id || '—'}`
-                          ].filter(Boolean).join(' · ')}
-                        </p>
 
                         {/* Row of Small Pill Tags */}
                         <div style={{

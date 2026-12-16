@@ -52,6 +52,7 @@ const CLEAN_CSS = `
   background: rgba(237, 228, 218, 0.07);
   color: #FFFFFF;
 }
+#portal-root[data-look="clean"] .portal-rail button { text-transform: none !important; letter-spacing: normal !important; }
 #portal-root[data-look="clean"] .portal-rail .portal-nav-item:active { transform: translateY(1px); }
 #portal-root[data-look="clean"] .portal-rail :focus-visible { outline-color: #BDD3E2; }
 `;
@@ -138,6 +139,8 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
             fontSize: '13.5px',
             fontWeight: isSelected ? 500 : 400,
             textAlign: 'left',
+            textTransform: 'none',
+            letterSpacing: 'normal',
             cursor: 'pointer',
             transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.1s ease'
           }}
