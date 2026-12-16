@@ -155,9 +155,11 @@ export default function ShareSheet({ property, headline, onClose, showToast }) {
       aria-modal="true"
       aria-label="Share property"
       onClick={onClose}
+      className="motion-backdrop"
       style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(27, 19, 13, 0.35)', display: 'flex', justifyContent: 'flex-end' }}
     >
       <div
+        className="motion-panel-right"
         onClick={(e) => e.stopPropagation()}
         style={{ width: 'min(440px, 100vw)', height: '100%', overflowY: 'auto', backgroundColor: '#FFFFFF', boxShadow: '-12px 0 40px rgba(27,19,13,0.12)', padding: '26px 24px 32px', boxSizing: 'border-box', fontFamily: SANS, color: C.espresso, display: 'flex', flexDirection: 'column', gap: '18px' }}
       >

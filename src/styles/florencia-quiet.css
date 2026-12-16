@@ -210,3 +210,36 @@
   .fq .fq-note { font-size: 10px; letter-spacing: 0.12em; }
   .fq .fq-hero { padding-bottom: 44px; }
 }
+
+/* ---------- Motion: first screen and calm reveals ---------- */
+@keyframes fq-settle { from { transform: scale(1.04); } to { transform: none; } }
+.fq .fq-stage-photo { animation: fq-settle 1600ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both; }
+.fq .fq-header .fl-header-inner,
+.fq .fq-hero-line { animation: motion-rise 700ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 250ms both; }
+
+/* Sections fade up once as they enter the screen. Only switched on by script,
+   so content is always visible if the script doesn't run. */
+.fq.fq-motion .fq-reveal > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 600ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), transform 600ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.fq.fq-motion .fq-reveal > *:nth-child(2) { transition-delay: 80ms; }
+.fq.fq-motion .fq-reveal > *:nth-child(3) { transition-delay: 160ms; }
+.fq.fq-motion .fq-reveal > *:nth-child(n+4) { transition-delay: 240ms; }
+.fq.fq-motion .fq-reveal.fq-in > * { opacity: 1; transform: none; }
+
+/* Underlined links: the line draws in from the left on hover */
+@media (hover: hover) and (pointer: fine) {
+  .fq .fq-link { border-bottom: none; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 1px; transition: background-size 0ms, opacity 200ms ease; }
+  .fq .fq-link:hover { animation: fq-underline 500ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)); opacity: 1; }
+}
+@keyframes fq-underline { 0% { background-size: 0% 1px; } 100% { background-size: 100% 1px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fq .fq-stage-photo,
+  .fq .fq-header .fl-header-inner,
+  .fq .fq-hero-line { animation: none; }
+  .fq.fq-motion .fq-reveal > * { opacity: 1; transform: none; transition: none; }
+  .fq .fq-link:hover { animation: none; }
+}

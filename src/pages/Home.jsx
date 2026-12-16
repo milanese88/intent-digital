@@ -227,6 +227,27 @@ export default function Home({ navigateTo }) {
     }
   };
 
+  // Calm reveals: sections fade up once as they enter the screen (skipped for reduced motion)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return undefined;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const root = document.querySelector('.florencia-home.fq');
+    if (!root) return undefined;
+    const targets = root.querySelectorAll('.fq-band-inner, main > section .fl-container');
+    targets.forEach((el) => el.classList.add('fq-reveal'));
+    root.classList.add('fq-motion');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('fq-in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
+    targets.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   // Repeat marquee sequence 4x per track for seamless wide-screen loop
   const marqueeLoop = [0, 1, 2, 3];
   const currentYear = new Date().getFullYear();

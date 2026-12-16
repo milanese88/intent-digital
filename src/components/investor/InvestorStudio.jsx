@@ -79,7 +79,6 @@ const DRAWING_SHEET_CSS = `
 :is(#portal-root[data-look="clean"], .ds-partner) .ds button[style*="text-transform: uppercase"] { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds button { box-shadow: none !important; font-family: 'Inter Tight', sans-serif; text-transform: none !important; letter-spacing: normal !important; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover button { min-height: 0; padding: 5px 11px !important; font-size: 12px !important; font-weight: 500 !important; }
-:is(#portal-root[data-look="clean"], .ds-partner) .ds button:not(:disabled):active { transform: translateY(1px); }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds button[style*="border-radius: 50px"],
 :is(#portal-root[data-look="clean"], .ds-partner) .ds span[style*="border-radius: 50px"] { border-radius: 4px !important; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-pill-tag { border-radius: 4px; font-family: 'Inter Tight', sans-serif; font-size: 12px; font-weight: 400; color: #3A2A1E; }
@@ -2476,7 +2475,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
 
       {/* TOAST NOTIFICATION */}
       {toast && (
-        <div style={{
+        <div className="motion-toast" style={{
           position: 'fixed',
           bottom: '24px',
           right: '24px',
@@ -3877,8 +3876,8 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       </nav>
 
                       {mobileMoreOpen && (
-                        <div role="dialog" aria-modal="true" aria-label="More tools" onClick={() => setMobileMoreOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90, backgroundColor: 'rgba(27,19,13,0.3)', display: 'flex', alignItems: 'flex-end' }}>
-                          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', backgroundColor: '#FFFFFF', borderRadius: '24px 24px 0 0', padding: '10px 18px calc(24px + env(safe-area-inset-bottom))', fontFamily: 'var(--font-body, Inter, sans-serif)', color: '#1B130D' }}>
+                        <div className="motion-backdrop" role="dialog" aria-modal="true" aria-label="More tools" onClick={() => setMobileMoreOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90, backgroundColor: 'rgba(27,19,13,0.3)', display: 'flex', alignItems: 'flex-end' }}>
+                          <div className="motion-sheet-up" onClick={(e) => e.stopPropagation()} style={{ width: '100%', backgroundColor: '#FFFFFF', borderRadius: '24px 24px 0 0', padding: '10px 18px calc(24px + env(safe-area-inset-bottom))', fontFamily: 'var(--font-body, Inter, sans-serif)', color: '#1B130D' }}>
                             <div style={{ width: '40px', height: '4px', borderRadius: '2px', backgroundColor: '#E4DDD3', margin: '0 auto 14px' }} />
                             <div style={{ fontSize: '10px', fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#8C7F76', marginBottom: '4px' }}>More tools</div>
                             {[...MOBILE_MORE_ITEMS, ...(!partner ? [{ id: '__share', label: 'Share with a partner' }] : [])].map((m) => (

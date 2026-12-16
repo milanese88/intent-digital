@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Motion: slow, soft, quiet. Felt more than noticed.
+   One curve for everything: a quick start with a long, soft finish.
+   ========================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes motion-from-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes motion-from-bottom { from { transform: translateY(100%); } to { transform: none; } }
+
+/* Overlays and panels: they arrive from where they live */
+.motion-backdrop { animation: motion-fade 240ms var(--ease-out) both; }
+.motion-panel-right { animation: motion-from-right 360ms var(--ease-drawer) both; }
+.motion-sheet-up { animation: motion-from-bottom 320ms var(--ease-drawer) both; }
+.motion-toast { animation: motion-rise 250ms var(--ease-out) both; }
+
+/* Portal (Clean look): switching tabs is a quick fade only, nothing slides */
+#portal-root[data-look="clean"] [role="tabpanel"] { animation: motion-fade 150ms var(--ease-out); }
+
+/* Portal (Clean look): buttons press in a little when clicked */
+#portal-root[data-look="clean"] button { transition: transform 140ms var(--ease-out), background-color 200ms var(--ease-out), color 200ms var(--ease-out), opacity 200ms var(--ease-out); }
+#portal-root[data-look="clean"] button:not(:disabled):active { transform: scale(0.97); }
+
+/* Photos zoom gently inside their frame (mouse only, never on phones) */
+@media (hover: hover) and (pointer: fine) {
+  .motion-zoom { overflow: hidden; }
+  .motion-zoom img,
+  .motion-zoom .motion-zoom-media { transition: transform 600ms var(--ease-out); }
+  .motion-zoom:hover img,
+  .motion-zoom:hover .motion-zoom-media { transform: scale(1.03); }
+}
+
+/* Anyone who asked their device for less motion gets simple fades or nothing */
+@media (prefers-reduced-motion: reduce) {
+  .motion-panel-right,
+  .motion-sheet-up,
+  .motion-toast { animation: motion-fade 150ms linear both; }
+  #portal-root[data-look="clean"] [role="tabpanel"] { animation: none; }
+  #portal-root[data-look="clean"] button:not(:disabled):active { transform: none; }
+  .motion-zoom img,
+  .motion-zoom .motion-zoom-media { transition: none; }
+}
