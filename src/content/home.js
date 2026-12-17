@@ -37,6 +37,50 @@ export const HOME_CONTENT = {
         'I can usually see where a space wants to go before anything is moved. When a room isn’t working, I feel the visual noise first, then I find what’s causing it. Then I run the numbers, because a beautiful plan still has to work for the house and the budget.',
       cta: { label: 'See what I offer', href: '#offer', targetId: 'offer' }
     },
+    work: {
+      label: 'The work · Study no. 1',
+      title: 'Design it. Then run the numbers.',
+      image: {
+        src: '/images/inspiration/pool-pavilion.webp',
+        alt: 'Teak daybeds, an ivory umbrella and a calm courtyard pool framed by palms'
+      },
+      cta: { label: 'See the full study', href: '/news', route: 'news' }
+    },
+    howIWork: {
+      title: 'How I work',
+      intro:
+        'I read a space two ways: first for how it feels at four in the afternoon, then for what the sales, the condition and the renovation scope will support.',
+      tags: ['Light · proportion · flow', 'Comps · $/sf · condition', 'Materials · color · light', 'Budget · value after']
+    },
+    about: {
+      title: 'I’m Florencia',
+      intro:
+        'I still notice the light in a room before anything else. My husband and I run a residential roofing company in South Florida, so I know how projects get built, what they cost and where they go off track. I’m completing my interior design certification, and as our family moves into development, I’m taking on real estate acquisitions.',
+      items: [
+        { label: 'Based in', value: 'Broward County, Florida' },
+        { label: 'Thinks in', value: 'Floor plans, daylight, type and price per square foot' },
+        { label: 'Currently', value: 'Studying the 1950s to 1970s CBS ranch houses of Broward County, and leading acquisitions as we move into development' },
+        { label: 'Believes', value: 'A space should move you at the doorway and still make sense in a spreadsheet.' }
+      ],
+      cta: { label: 'Start a conversation', href: '/?route=contact', route: 'contact' }
+    },
+    journal: {
+      title: 'From the journal',
+      allLabel: 'All entries',
+      empty: 'New notes on design and real estate are on the way.',
+      categories: ['DESIGN', 'REAL ESTATE', 'LEARNING']
+    },
+    closing: {
+      title: 'Have an idea for a home or a property?',
+      text: 'Tell me where you want it to go. I’ll tell you honestly what I see.',
+      cta: { label: 'Start a conversation', href: '/?route=contact', route: 'contact' },
+      letterTitle: 'One space. One number. One note.',
+      letterText: 'A short note when I have something worth your time.'
+    },
+    footer: {
+      tagline: 'Interior design and real estate · Broward County, Florida',
+      credits: 'Photos: Sarah Roman, Sydney Resnik, Micaela Rosales'
+    },
     offer: {
       heading: 'You have an idea. I’ll help you see where it goes.',
       intro:
@@ -79,11 +123,11 @@ export const HOME_CONTENT = {
     wordmark: 'Florencia',
     wordmarkPeriod: '.',
     nav: [
-      { label: 'ABOUT', href: '#about', targetId: 'about' },
-      { label: 'DESIGN', href: '#design', targetId: 'design' },
-      { label: 'REAL ESTATE', href: '#real-estate', targetId: 'real-estate' },
-      { label: 'JOURNAL', href: '#journal', targetId: 'journal' },
-      { label: 'WORK WITH ME', href: '#work-with-me', targetId: 'work-with-me' }
+      { label: 'What I offer', href: '#offer', targetId: 'offer' },
+      { label: 'The work', href: '#work', targetId: 'work' },
+      { label: 'About', href: '#about', targetId: 'about' },
+      { label: 'Journal', href: '#journal', targetId: 'journal' },
+      { label: 'Contact', href: '/?route=contact', route: 'contact' }
     ],
     login: {
       label: 'LOG IN',

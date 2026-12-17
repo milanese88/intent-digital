@@ -233,7 +233,7 @@ export default function Home({ navigateTo }) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const root = document.querySelector('.florencia-home.fq');
     if (!root) return undefined;
-    const targets = root.querySelectorAll('.fq-band-inner, .fq-offer-inner, main > section .fl-container');
+    const targets = root.querySelectorAll('.fq-band-inner, .fq-offer-inner, .fq-work-inner, .fq-how-inner, .fq-about-inner, .fq-journal-inner, .fq-close-inner');
     targets.forEach((el) => el.classList.add('fq-reveal'));
     root.classList.add('fq-motion');
     const io = new IntersectionObserver((entries) => {
@@ -418,389 +418,194 @@ export default function Home({ navigateTo }) {
           </div>
         </section>
 
-        {/* 3b. "EVERY SPACE, READ TWICE." */}
-        <section id="design" className="fl-section">
-          <div className="fl-container">
-            <div className="fl-read-header">
-              <span className="fl-section-eyebrow">{readTwice.eyebrow}</span>
-              <h2 className="fl-h2">
-                {readTwice.headingLine1} <em>{readTwice.headingLine2Italic}</em>
-              </h2>
-              <p className="fl-section-lead">{readTwice.subtitle}</p>
-            </div>
-
-            <div className="fl-read-grid">
-              {/* Left Column: the eye (serif) */}
-              <div>
-                <div className="fl-lens-col-head">
-                  <span className="fl-lens-col-title--eye">{readTwice.eye.heading}</span>
-                  <span className="fl-lens-col-tag">{readTwice.eye.tag}</span>
-                </div>
-                <ul className="fl-lens-list">
-                  {readTwice.eye.items.map((item) => (
-                    <li key={item.title} className="fl-lens-item">
-                      <h3 className="fl-lens-item-title--serif">{item.title}</h3>
-                      <p className="fl-lens-item-line">{item.line}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Center Image */}
-              <figure className="fl-read-center">
-                <div className="fl-read-photo-wrap">
-                  <img
-                    src={readTwice.image.src}
-                    alt={readTwice.image.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="fl-read-photo"
-                  />
-                </div>
-                <figcaption className="fl-fig-caption">{readTwice.image.caption}</figcaption>
-              </figure>
-
-              {/* Right Column: the mind (mono) */}
-              <div>
-                <div className="fl-lens-col-head">
-                  <span className="fl-lens-col-title--mind">{readTwice.mind.heading}</span>
-                  <span className="fl-lens-col-tag">{readTwice.mind.tag}</span>
-                </div>
-                <ul className="fl-lens-list">
-                  {readTwice.mind.items.map((item) => (
-                    <li key={item.title} className="fl-lens-item">
-                      <h3 className="fl-lens-item-title--mono">{item.title}</h3>
-                      <p className="fl-lens-item-line">{item.line}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 3c. "I HAVE A SYSTEM. OF COURSE I DO." */}
-        <section id="system" className="fl-section fl-section--beige">
-          <div className="fl-container">
-            <div className="fl-system-top">
-              <div>
-                <span className="fl-section-eyebrow">{system.eyebrow}</span>
-                <h2 className="fl-h2">
-                  {system.headingLine1} <em>{system.headingLine2Italic}</em>
-                </h2>
-              </div>
-              <ScriptAccent size="lg" color="var(--burgundy)">
-                {system.scriptNote}
-              </ScriptAccent>
-            </div>
-
-            <div className="fl-ruler" aria-hidden="true">
-              <div className="fl-ruler-majors">
-                {system.steps.map((step) => (
-                  <div key={step.number} className="fl-ruler-major-tick" />
-                ))}
-              </div>
-            </div>
-
-            <div className="fl-steps-grid">
-              {system.steps.map((step) => (
-                <article key={step.number} className="fl-step-card">
-                  <span className="fl-step-num">{step.number}</span>
-                  <h3 className="fl-step-title">{step.title}</h3>
-                  <p className="fl-step-desc">{step.description}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 3d. "CURRENTLY…" ESPRESSO BAND */}
-        <DarkBand paddingTop="80px" paddingBottom="88px" maxWidth="1152px">
-          <div className="fl-currently-top">
-            <h2 className="fl-h2 fl-h2--on-dark">
-              {currently.headingLine1}
-              <em>{currently.headingItalicSuffix}</em>
-            </h2>
-            <span className="fl-currently-status">
-              STATUS &middot; UPDATED {currently.updatedMonthYear}
-            </span>
-          </div>
-
-          <dl className="fl-currently-dl">
-            {currently.items.map((row) => (
-              <div key={row.term} className="fl-currently-row">
-                <dt className="fl-currently-dt">{row.term}</dt>
-                <dd className="fl-currently-dd">{row.definition}</dd>
-              </div>
-            ))}
-          </dl>
-        </DarkBand>
-
-        {/* 3e. SERIES — "DESIGN IT, THEN RUN THE NUMBERS." */}
-        <section id="real-estate" className="fl-section">
-          <div className="fl-container">
-            <div className="fl-series-header">
-              <span className="fl-section-eyebrow">{series.eyebrow}</span>
-              <h2 className="fl-h2">
-                {series.headingLine1} <em>{series.headingLine2Italic}</em>
-              </h2>
-              <p className="fl-section-lead">{series.intro}</p>
-            </div>
-
-            <div className="fl-series-pair">
-              <figure className="fl-series-figure">
-                <div className="fl-series-img-wrap">
-                  <img
-                    src={series.before.src}
-                    alt={series.before.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="fl-series-img"
-                  />
-                  <span className="fl-series-badge">{series.before.tag}</span>
-                </div>
-                <figcaption className="fl-series-figcaption">{series.before.caption}</figcaption>
-              </figure>
-
-              <figure className="fl-series-figure">
-                <div className="fl-series-img-wrap">
-                  <img
-                    src={series.after.src}
-                    alt={series.after.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="fl-series-img"
-                  />
-                  <span className="fl-series-badge fl-series-badge--after">{series.after.tag}</span>
-                </div>
-                <figcaption className="fl-series-figcaption">{series.after.caption}</figcaption>
-              </figure>
-            </div>
-
-            <div className="fl-metrics-table" role="table" aria-label="Series study numbers">
-              {series.metrics.map((cell) => (
-                <div key={cell.label} className="fl-metric-cell" role="cell">
-                  <span className="fl-metric-label">{cell.label}</span>
-                  <span className="fl-metric-value">{cell.value}</span>
-                  <span className="fl-metric-detail">{cell.detail}</span>
+        {/* The work: the signature study, numbers over the photograph */}
+        <section id="work" className="fq-work" aria-labelledby="fq-work-title">
+          <img className="fq-work-photo" src={HOME_CONTENT.quiet.work.image.src} alt={HOME_CONTENT.quiet.work.image.alt} loading="lazy" decoding="async" />
+          <div className="fq-work-inner">
+            <p className="fq-cap fq-cap--light">{HOME_CONTENT.quiet.work.label}</p>
+            <h2 id="fq-work-title" className="fq-work-title">{HOME_CONTENT.quiet.work.title}</h2>
+            <p className="fq-work-intro">{series.intro}</p>
+            <div className="fq-work-figures">
+              {series.metrics.map((m) => (
+                <div key={m.label}>
+                  <p className="fq-cap fq-cap--light">{m.label}</p>
+                  <p className="fq-work-num">{m.value}</p>
+                  <p className="fq-work-detail">{m.detail}</p>
                 </div>
               ))}
             </div>
-
-            <p className="fl-series-note">{series.note}</p>
+            <div className="fq-work-foot">
+              <a href={HOME_CONTENT.quiet.work.cta.href} className="fq-link fq-link--light" onClick={(e) => handleAction(e, HOME_CONTENT.quiet.work.cta)}>{HOME_CONTENT.quiet.work.cta.label}</a>
+              <span className="fq-work-note">{series.note}</span>
+            </div>
           </div>
         </section>
 
-        {/* 3f. SPEC SHEET ("FLORENCIA, ITEMIZED") + "FROM THE JOURNAL" */}
-        <section className="fl-section fl-section--beige">
-          <div className="fl-container fl-editorial-split">
-            {/* Spec Sheet Card */}
-            <Card id="about" className="fl-spec-card">
-              <span className="fl-section-eyebrow">{specSheet.eyebrow}</span>
-              <h2 className="fl-h2">
-                {specSheet.headingLine1} <em>{specSheet.headingLine2Italic}</em>
-              </h2>
+        {/* How I work */}
+        <section id="design" className="fq-how" aria-labelledby="fq-how-title">
+          <div className="fq-how-inner">
+            <h2 id="fq-how-title" className="fq-section-title">{HOME_CONTENT.quiet.howIWork.title}</h2>
+            <p className="fq-section-intro">{HOME_CONTENT.quiet.howIWork.intro}</p>
+            <ol className="fq-how-steps">
+              {system.steps.map((step, idx) => (
+                <li key={step.title} className="fq-how-step">
+                  <h3 className="fq-how-name">{step.title}</h3>
+                  <p className="fq-how-text">{step.description}</p>
+                  {HOME_CONTENT.quiet.howIWork.tags[idx] && <p className="fq-cap">{HOME_CONTENT.quiet.howIWork.tags[idx]}</p>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-              <dl className="fl-spec-dl">
-                {specSheet.items.map((item) => (
-                  <div key={item.label} className="fl-spec-row">
-                    <dt className="fl-spec-dt">{item.label}</dt>
-                    <dd className="fl-spec-dd">{item.value}</dd>
+        {/* About */}
+        <section id="about" className="fq-about" aria-labelledby="fq-about-title">
+          <div className="fq-about-inner">
+            <div className="fq-about-photo">
+              {!portraitMissing && (
+                <img src={hero.portrait.src} alt={hero.portrait.alt} loading="lazy" decoding="async" onError={() => setPortraitMissing(true)} />
+              )}
+            </div>
+            <div>
+              <h2 id="fq-about-title" className="fq-section-title fq-section-title--left">{HOME_CONTENT.quiet.about.title}</h2>
+              <p className="fq-about-text">{HOME_CONTENT.quiet.about.intro}</p>
+              <dl className="fq-about-list">
+                {HOME_CONTENT.quiet.about.items.map((item) => (
+                  <div key={item.label} className="fq-about-row">
+                    <dt className="fq-cap">{item.label}</dt>
+                    <dd>{item.value}</dd>
                   </div>
                 ))}
               </dl>
-            </Card>
-
-            {/* From the Journal */}
-            <div id="journal">
-              <div className="fl-journal-head">
-                <div>
-                  <span className="fl-section-eyebrow">{journal.eyebrow}</span>
-                  <h2 className="fl-h2">
-                    {journal.headingLine1} <em>{journal.headingLine2Italic}</em>
-                  </h2>
-                </div>
-                <a
-                  href="/news"
-                  className="fl-journal-all-link"
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey) return;
-                    e.preventDefault();
-                    if (navigateTo) navigateTo(journal.viewAllRoute);
-                  }}
-                >
-                  {journal.viewAllLabel}
-                </a>
-              </div>
-
-              {journalLoading ? (
-                <p className="fl-section-lead">Loading latest entries…</p>
-              ) : journalPosts.length === 0 ? (
-                <p className="fl-section-lead">{journal.emptyMessage}</p>
-              ) : (
-                <ol className="fl-journal-list">
-                  {journalPosts.map((post, idx) => {
-                    const issueNum = Math.max(1, (totalPublishedCount || journalPosts.length) - idx);
-                    const formattedIssue = `No. ${String(issueNum).padStart(2, '0')}`;
-                    const { firstPart, italicPart } = splitJournalTitle(post.title);
-                    const category = resolveJournalCategory(post, journal.defaultCategory);
-                    const dateStr = formatJournalDate(post.published_at);
-
-                    return (
-                      <li key={post.id || post.slug || idx} className="fl-journal-item">
-                        <a
-                          href={`/news/${post.slug}`}
-                          className="fl-journal-link"
-                          onClick={(e) => handleJournalPostClick(e, post.slug)}
-                        >
-                          <span className="fl-journal-num">{formattedIssue}</span>
-                          <div>
-                            <h3 className="fl-journal-title">
-                              {firstPart}
-                              {italicPart ? (
-                                <>
-                                  {' '}
-                                  <em>{italicPart}</em>
-                                </>
-                              ) : null}
-                            </h3>
-                            <div className="fl-journal-meta">
-                              <span className="fl-journal-cat">{category}</span>
-                              {dateStr && <span className="fl-journal-date">{dateStr}</span>}
-                            </div>
-                          </div>
-                          <span className="fl-journal-arrow" aria-hidden="true">
-                            &rarr;
-                          </span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+              <a href={HOME_CONTENT.quiet.about.cta.href} className="fq-link" onClick={(e) => handleAction(e, HOME_CONTENT.quiet.about.cta)}>{HOME_CONTENT.quiet.about.cta.label}</a>
             </div>
           </div>
         </section>
 
-        {/* 3g. NEWSLETTER CARD (ESPRESSO) + "WORK WITH ME" CARD */}
-        <section className="fl-section">
-          <div className="fl-container fl-cta-pair">
-            {/* Espresso Newsletter Card */}
-            <div className="fl-newsletter-card">
-              <div>
-                <span className="fl-newsletter-eyebrow">{newsletter.eyebrow}</span>
-                <h2 className="fl-h2 fl-h2--on-dark">
-                  {newsletter.headingLine1} <em>{newsletter.headingLine2Italic}</em>
-                </h2>
-                <p className="fl-newsletter-desc">{newsletter.description}</p>
-              </div>
+        {/* Journal: design and real estate only */}
+        <section id="journal" className="fq-journal" aria-labelledby="fq-journal-title">
+          <div className="fq-journal-inner">
+            <div className="fq-journal-head">
+              <h2 id="fq-journal-title" className="fq-section-title fq-section-title--left">{HOME_CONTENT.quiet.journal.title}</h2>
+              <a
+                href="/news"
+                className="fq-link"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey) return;
+                  e.preventDefault();
+                  if (navigateTo) navigateTo(journal.viewAllRoute);
+                }}
+              >
+                {HOME_CONTENT.quiet.journal.allLabel}
+              </a>
+            </div>
+            {(() => {
+              const onTopic = journalPosts.filter((post) => HOME_CONTENT.quiet.journal.categories.includes(resolveJournalCategory(post, '')));
+              if (journalLoading) return <p className="fq-section-intro fq-section-intro--left">Loading the latest notes…</p>;
+              if (onTopic.length === 0) return <p className="fq-section-intro fq-section-intro--left">{HOME_CONTENT.quiet.journal.empty}</p>;
+              return (
+                <div className="fq-journal-grid">
+                  {onTopic.slice(0, 3).map((post, idx) => {
+                    const cover = post.cover_image_url || post.image || post.cover || null;
+                    return (
+                      <a
+                        key={post.id || post.slug || idx}
+                        href={`/news/${post.slug}`}
+                        className="fq-journal-card"
+                        onClick={(e) => handleJournalPostClick(e, post.slug)}
+                      >
+                        <div className="fq-journal-photo motion-zoom">
+                          {cover && <img src={cover} alt="" loading="lazy" decoding="async" />}
+                        </div>
+                        <p className="fq-cap">{resolveJournalCategory(post, '')}</p>
+                        <h3 className="fq-journal-name">{post.title}</h3>
+                      </a>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+        </section>
 
+        {/* Closing: one clear invitation, then the letter */}
+        <section id="work-with-me" className="fq-close" aria-labelledby="fq-close-title">
+          <div className="fq-close-inner">
+            <h2 id="fq-close-title" className="fq-section-title">{HOME_CONTENT.quiet.closing.title}</h2>
+            <p className="fq-section-intro">{HOME_CONTENT.quiet.closing.text}</p>
+            <a href={HOME_CONTENT.quiet.closing.cta.href} className="fq-btn fq-btn--dark" onClick={(e) => handleAction(e, HOME_CONTENT.quiet.closing.cta)}>{HOME_CONTENT.quiet.closing.cta.label}</a>
+
+            <div className="fq-letter">
+              <h3 className="fq-letter-title">{HOME_CONTENT.quiet.closing.letterTitle}</h3>
+              <p className="fq-letter-text">{HOME_CONTENT.quiet.closing.letterText}</p>
               {newsletterSaved ? (
-                <div className="fl-newsletter-success" role="status" aria-live="polite">
-                  <p className="fl-newsletter-success-title">{newsletter.successTitle}</p>
-                  <p className="fl-newsletter-success-body">{newsletter.successMessage}</p>
+                <div className="fq-letter-done" role="status" aria-live="polite">
+                  <p>{newsletter.successTitle}</p>
+                  <p>{newsletter.successMessage}</p>
                 </div>
               ) : (
-                <form className="fl-newsletter-form" onSubmit={handleNewsletterSubmit} noValidate>
+                <form className="fq-letter-form" onSubmit={handleNewsletterSubmit} noValidate>
                   <div className="fl-hp-wrap" aria-hidden="true">
                     <label htmlFor="fl-company-website">Website</label>
-                    <input
-                      id="fl-company-website"
-                      name="company_website"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={honeypot}
-                      onChange={(e) => setHoneypot(e.target.value)}
-                    />
+                    <input id="fl-company-website" name="company_website" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
                   </div>
-
-                  <label htmlFor="fl-newsletter-email" className="fl-sr-only">
-                    {newsletter.inputLabel}
-                  </label>
-
-                  <div className="fl-newsletter-row">
+                  <label htmlFor="fl-newsletter-email" className="fl-sr-only">{newsletter.inputLabel}</label>
+                  <div className="fq-letter-row">
                     <input
                       id="fl-newsletter-email"
                       name="email"
                       type="email"
                       required
                       autoComplete="email"
-                      placeholder={newsletter.inputPlaceholder}
+                      placeholder="Your email"
                       value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (newsletterError) setNewsletterError('');
-                      }}
+                      onChange={(e) => { setEmail(e.target.value); if (newsletterError) setNewsletterError(''); }}
                       disabled={submitting}
-                      className="fl-newsletter-input"
                     />
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      disabled={submitting}
-                      style={{ border: '1px solid rgba(250, 248, 245, 0.24)' }}
-                    >
-                      {submitting ? newsletter.submittingLabel : newsletter.buttonLabel}
-                    </Button>
+                    <button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Subscribe'}</button>
                   </div>
-
-                  {newsletterError && (
-                    <div className="fl-newsletter-error" role="alert">
-                      {newsletterError}
-                    </div>
-                  )}
-
-                  <p className="fl-newsletter-consent">{newsletter.consentText}</p>
+                  {newsletterError && <p className="fq-letter-error" role="alert">{newsletterError}</p>}
+                  <p className="fq-letter-consent">{newsletter.consentText}</p>
                 </form>
               )}
             </div>
-
-            {/* Work With Me Card */}
-            <Card id="work-with-me" featured className="fl-work-card">
-              <div>
-                <span className="fl-section-eyebrow">{workWithMe.eyebrow}</span>
-                <h2 className="fl-h2">
-                  {workWithMe.headingLine1} <em>{workWithMe.headingLine2Italic}</em>
-                </h2>
-                <p className="fl-work-desc">{workWithMe.description}</p>
-              </div>
-
-              <div>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  href={workWithMe.href}
-                  onClick={(e) => handleAction(e, workWithMe)}
-                >
-                  {workWithMe.buttonLabel}
-                </Button>
-              </div>
-            </Card>
           </div>
         </section>
       </main>
 
-      {/* 3h. FOOTER */}
-      <footer className="fl-footer">
-        <div className="fl-container fl-footer-inner">
-          <p className="fl-footer-line">
-            &copy; {currentYear} {BRAND_NAME} &middot; {footer.personName} &middot;{' '}
-            {footer.rightsText}
+      {/* Footer */}
+      <footer className="fq-footer">
+        <div className="fq-footer-inner">
+          <div>
+            <p className="fq-footer-name">{HOME_CONTENT.quiet.wordmarkName}</p>
+            <p className="fq-footer-tag">{HOME_CONTENT.quiet.footer.tagline}</p>
+          </div>
+          <nav className="fq-footer-cols" aria-label="Footer">
+            <div>
+              <p className="fq-cap">Explore</p>
+              {header.nav.slice(0, 4).map((item) => (
+                <a key={item.label} href={item.href} onClick={(e) => handleAction(e, item)}>{item.label}</a>
+              ))}
+            </div>
+            <div>
+              <p className="fq-cap">Studio</p>
+              <a href={workWithMe.href} onClick={(e) => handleAction(e, workWithMe)}>Brand &amp; web</a>
+              <a href="/?route=contact" onClick={(e) => handleAction(e, { route: 'contact' })}>Contact</a>
+              <a href={headerAuthCta.href} onClick={(e) => handleAction(e, headerAuthCta)}>{isAuthenticated ? 'Studio' : 'Log in'}</a>
+            </div>
+          </nav>
+        </div>
+        <div className="fq-footer-base">
+          <span>&copy; {currentYear} {footer.personName} · {BRAND_NAME}</span>
+          <span>
+            {HOME_CONTENT.quiet.footer.credits}
             {footer.links.map((lnk) => (
               <React.Fragment key={lnk.label}>
-                {' '}
-                &middot;{' '}
-                <a
-                  href={lnk.href}
-                  className="fl-footer-link"
-                  onClick={(e) => handleAction(e, lnk)}
-                >
-                  {lnk.label}
-                </a>
+                {' · '}
+                <a href={lnk.href} onClick={(e) => handleAction(e, lnk)}>{lnk.label}</a>
               </React.Fragment>
             ))}
-          </p>
+          </span>
         </div>
       </footer>
     </div>
