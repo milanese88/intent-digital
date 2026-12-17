@@ -7,12 +7,12 @@
 
 export const HOME_CONTENT = {
   seo: {
-    title: 'Florencia Nuñez — Design & Real Estate, South Florida',
+    title: 'Florencia Nuñez · Design direction for homes and development, Broward County',
     description:
-      'Florencia Nuñez — designer and real estate analyst in Broward County, South Florida. Every space, read twice: an eye for beauty and a mind for the numbers.',
-    ogTitle: 'Florencia Nuñez — Design & Real Estate, South Florida',
+      'Interior design and property vision in Broward County, Florida. Florencia Nuñez turns an idea into one clear direction for the space, the budget and the value after.',
+    ogTitle: 'Florencia Nuñez · Design direction for homes and development',
     ogDescription:
-      'Half mood board, half spreadsheet. Editorial design sensibility paired with South Florida real estate underwriting.',
+      'Interior design and property vision in Broward County, Florida. One clear direction for the space, the budget and the value after.',
     ogImage: '/images/florencia/portrait.jpg',
     ogType: 'website'
   },
@@ -26,13 +26,44 @@ export const HOME_CONTENT = {
       src: '/images/inspiration/stucco-and-shadow.webp',
       alt: 'Cream stucco villa with stone balconies and palm shadows in South Florida light'
     },
-    heroLine: 'An eye for beauty · a mind for the numbers',
+    heroTitle: 'Design direction for homes and the people who build them',
+    heroFact: 'Broward County, Florida · Interiors, renovations and development',
+    heroCta: { label: 'Book a design consult', href: '/?route=contact', route: 'contact' },
+    heroLink: { label: 'See the work', href: '#offer', targetId: 'offer' },
     band: {
       title: 'Florencia Nuñez',
       subtitle: 'Every space, read twice',
       intro:
-        'I fall for light, texture and proportion, and then I open a spreadsheet. I design interiors and analyze homes across Broward County with tools I built myself, so the mood board and the math always sit on the same page.',
-      cta: { label: 'See how I work', href: '#design', targetId: 'design' }
+        'I can usually see where a space wants to go before anything is moved. When a room isn’t working, I feel the visual noise first, then I find what’s causing it. Then I run the numbers, because a beautiful plan still has to work for the house and the budget.',
+      cta: { label: 'See what I offer', href: '#offer', targetId: 'offer' }
+    },
+    offer: {
+      heading: 'You have an idea. I’ll help you see where it goes.',
+      intro:
+        'Most projects start with a feeling and a folder of saved photos. I turn that into one clear direction: what stays, what changes, what it will cost and what it adds to the home.',
+      items: [
+        {
+          title: 'Interior design',
+          audience: 'For homeowners',
+          text: 'A clear plan for one room or the whole house, covering layout, materials, color and light, with a budget you can build from.',
+          image: {
+            src: '/images/inspiration/timber-atrium.webp',
+            alt: 'Sunlit lounge with a curved linen sofa, timber slat walls and a skylight'
+          },
+          cta: { label: 'Book a design consult', href: '/?route=contact', route: 'contact' }
+        },
+        {
+          title: 'Design for investors and development',
+          audience: 'For investors and small builders',
+          text: 'Before you buy, I show what a property can become and whether the numbers support it, from comparable sales to renovation scope and value after.',
+          image: {
+            src: '/images/inspiration/the-blush-door.webp',
+            alt: 'Blush townhouse facade with a dark green front door and potted plants'
+          },
+          cta: { label: 'Talk about a property', href: '/?route=contact', route: 'contact' }
+        }
+      ],
+      note: 'I also design brands and websites for interior designers and real estate professionals, a few projects each season.'
     }
   },
 
@@ -99,10 +130,10 @@ export const HOME_CONTENT = {
 
   readTwice: {
     eyebrow: 'DUAL LENS · 01',
-    headingLine1: 'Every space,',
-    headingLine2Italic: 'read twice.',
+    headingLine1: 'I read a space',
+    headingLine2Italic: 'two ways.',
     subtitle:
-      'First for how a room feels at four in the afternoon. Second for what county records, comparable sales, and renovation scope actually support.',
+      'First for how it feels at four in the afternoon. Then for what the sales, the condition and the renovation scope will support.',
     image: {
       src: '/images/inspiration/timber-atrium.webp',
       alt: 'Sunlit indoor-outdoor lounge with curved oat linen sectional, vertical timber slat walls, skylight, and low oak tables',
@@ -114,19 +145,19 @@ export const HOME_CONTENT = {
       items: [
         {
           title: 'Light',
-          line: 'Where morning and late-afternoon sun land before a single switch is touched.'
+          line: 'Where the morning and afternoon sun land before a single lamp is on.'
         },
         {
           title: 'Proportion',
-          line: 'Ceiling height, window rhythm, and whether a room breathes without moving structure.'
+          line: 'Ceiling height, window rhythm, and whether a room feels open without moving a wall.'
         },
         {
           title: 'Materials',
-          line: 'Honest limewash, warm timber, unlacquered brass, and stone that ages quietly.'
+          line: 'Limewash, warm timber, unlacquered brass and stone that age well.'
         },
         {
           title: 'Flow',
-          line: 'Sightlines that carry you effortlessly from the entry threshold out to the garden.'
+          line: 'A clear line of sight from the front door out to the garden.'
         }
       ]
     },
@@ -136,19 +167,19 @@ export const HOME_CONTENT = {
       items: [
         {
           title: 'Comps',
-          line: 'Verified arm’s-length sales within 0.5 mi, weighted by recency and true condition.'
+          line: 'Verified arm’s-length sales within half a mile, weighted by how recent they are and their condition.'
         },
         {
           title: '$ / sf',
-          line: 'Living-area basis benchmarked against the submarket median with outliers stripped.'
+          line: 'Price per living square foot, compared with the neighborhood median once the outliers are removed.'
         },
         {
           title: 'Rehab',
-          line: 'Line-item scope priced with real trade allowances before emotion enters the room.'
+          line: 'Scope priced line by line with real trade costs, before anyone falls for the finishes.'
         },
         {
           title: 'After-value',
-          line: 'Conservative ARV anchored by renovated C2 sales — never wishful appreciation.'
+          line: 'A conservative value after renovation, based on homes that sold recently after a full update.'
         }
       ]
     }
@@ -164,25 +195,25 @@ export const HOME_CONTENT = {
         number: '01',
         title: 'Observe',
         description:
-          'Walk the street, read the orientation and bones, and note what natural light and layout already give you for free.'
+          'I walk the house and the street, and photograph how the space is really lived in.'
       },
       {
         number: '02',
         title: 'Measure',
         description:
-          'Pull county parcel data, qualified sales, flood zone, millage, and reassessed non-homestead property taxes.'
+          'County records, comparable sales, flood zone and taxes, so the plan starts from real numbers.'
       },
       {
         number: '03',
         title: 'Design',
         description:
-          'Direct the material palette, elevation updates, and interior scope toward the details buyers and renters actually value.'
+          'One clear direction for layout, materials, color and light, focused on what owners and buyers value.'
       },
       {
         number: '04',
         title: 'Prove',
         description:
-          'Pressure-test cash to close, monthly carry, and exit scenarios until the spreadsheet agrees with the mood board.'
+          'I check the plan against the budget, the monthly cost and the value it adds, until the numbers agree with the mood board.'
       }
     ]
   },
@@ -190,22 +221,22 @@ export const HOME_CONTENT = {
   currently: {
     headingLine1: 'Currently',
     headingItalicSuffix: '…',
-    updatedMonthYear: 'NOVEMBER 2026',
+    updatedMonthYear: 'DECEMBER 2026',
     items: [
       {
         term: 'Studying',
         definition:
-          '1950s–1970s Broward CBS ranch houses and small 2–4 unit layouts with courtyard potential.'
+          'Interior design, for my certification, and the 1950s to 1970s CBS ranch houses of Broward County.'
       },
       {
         term: 'Analyzing',
         definition:
-          'Six-month $/sf spreads between unrenovated C4 sales and fully updated C2 comps across East Broward neighborhoods.'
+          'How much more a fully updated home sells for per square foot than an original one in East Broward.'
       },
       {
         term: 'Building',
         definition:
-          'Custom design-and-underwriting workflows linking room-by-room finish budgets directly to appraisal adjustment grids.'
+          'My own tools for connecting a room-by-room budget to what the house will appraise for.'
       },
       {
         term: 'Shooting',
@@ -215,7 +246,7 @@ export const HOME_CONTENT = {
       {
         term: 'Planning',
         definition:
-          'A live-in South Florida renovation — documented step by step from acquisition math to final styling.'
+          'Our family’s move into real estate development, where I lead acquisitions.'
       }
     ]
   },
@@ -225,7 +256,7 @@ export const HOME_CONTENT = {
     headingLine1: 'Design it,',
     headingLine2Italic: 'then run the numbers.',
     intro:
-      'An ongoing study pairing an architectural re-imagining of a South Florida property with its unvarnished acquisition and renovation math.',
+      'I take a real South Florida property, design its renovation and put the purchase and renovation numbers right next to the design.',
     before: {
       tag: 'BEFORE · AS-IS',
       src: '/images/inspiration/stucco-and-shadow.webp',
@@ -255,7 +286,7 @@ export const HOME_CONTENT = {
         detail: '$453 / sf · C2 comp median'
       }
     ],
-    note: 'Concept for learning — not a listing, appraisal or offer.'
+    note: 'A study for learning. Not a listing, an appraisal or an offer.'
   },
 
   specSheet: {
@@ -269,7 +300,7 @@ export const HOME_CONTENT = {
       },
       {
         label: 'Thinks in',
-        value: 'Floor plans, daylight angles, editorial type, and price per square foot'
+        value: 'Floor plans, daylight, type and price per square foot'
       },
       {
         label: 'Collects',
@@ -280,8 +311,12 @@ export const HOME_CONTENT = {
         value: 'Double espressos, arched openings, and good-bones houses with terrible listing photos'
       },
       {
+        label: 'Background',
+        value: 'My husband and I run a residential roofing company, so I know how houses get built, what they cost and where projects go off track.'
+      },
+      {
         label: 'Believes',
-        value: 'A space should move you at the doorway — and still hold up in a spreadsheet.'
+        value: 'A space should move you at the doorway and still make sense in a spreadsheet.'
       }
     ]
   },
@@ -301,10 +336,10 @@ export const HOME_CONTENT = {
     headingLine1: 'One space, one number,',
     headingLine2Italic: 'one note.',
     description:
-      'An occasional dispatch when there is something worth your time — a room worth studying, a real South Florida market number, and one concise takeaway.',
+      'A short note when I have something worth your time: a room worth studying, one real South Florida market number and what I took from it.',
     inputLabel: 'Email address',
     inputPlaceholder: 'you@example.com',
-    buttonLabel: 'SUBSCRIBE →',
+    buttonLabel: 'SUBSCRIBE',
     submittingLabel: 'SAVING…',
     consentText:
       'By subscribing, you agree to receive occasional email notes from Florencia Nuñez. Unsubscribe anytime.',
@@ -317,7 +352,7 @@ export const HOME_CONTENT = {
     headingLine1: 'Brand & web',
     headingLine2Italic: 'for design and real estate pros.',
     description:
-      'Through my studio, I build custom brand identities and editorial websites for interior designers, architects, boutique developers, and property brands.',
+      'I design brands and websites for interior designers, architects, small developers and property brands, a few projects each season.',
     buttonLabel: 'VISIT THE STUDIO →',
     route: 'services',
     href: '/?route=services'

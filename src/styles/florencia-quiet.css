@@ -44,14 +44,14 @@
   height: 100%;
   object-fit: cover;
   object-position: center 40%;
-  filter: saturate(0.55) contrast(1.02);
+  filter: saturate(0.55) contrast(1.02) brightness(0.8);
 }
 .fq .fq-stage::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(27, 19, 13, 0.45) 0%, rgba(27, 19, 13, 0.06) 24%, rgba(27, 19, 13, 0.08) 60%, rgba(27, 19, 13, 0.55) 100%);
+  background: linear-gradient(180deg, rgba(27, 19, 13, 0.45) 0%, rgba(27, 19, 13, 0.12) 22%, rgba(27, 19, 13, 0.32) 50%, rgba(27, 19, 13, 0.62) 100%);
   pointer-events: none;
 }
 
@@ -242,4 +242,83 @@
   .fq .fq-hero-line { animation: none; }
   .fq.fq-motion .fq-reveal > * { opacity: 1; transform: none; transition: none; }
   .fq .fq-link:hover { animation: none; }
+}
+
+/* ---------- Hero title, fact and actions on the photo ---------- */
+.fq .fq-hero { padding-bottom: clamp(48px, 7vw, 84px); }
+.fq .fq-hero-title {
+  margin: 0 auto;
+  max-width: 18ch;
+  font-family: var(--fq-font);
+  font-size: clamp(34px, 5.2vw, 72px);
+  font-weight: 200;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(27, 19, 13, 0.35);
+}
+.fq .fq-hero .fq-hero-line { margin-top: 18px; font-size: clamp(13px, 1.2vw, 15px); font-weight: 300; letter-spacing: 0.08em; }
+.fq .fq-hero-actions { display: flex; justify-content: center; align-items: center; gap: 32px; flex-wrap: wrap; margin-top: 34px; }
+.fq .fq-hero-actions .fq-link { margin-top: 0; }
+.fq .fq-link--light { color: #FFFFFF; }
+.fq .fq-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 30px;
+  background: #FFFFFF;
+  color: var(--fq-ink);
+  font-family: var(--fq-font);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 200ms var(--ease-out, ease), color 200ms var(--ease-out, ease), transform 140ms var(--ease-out, ease);
+}
+.fq .fq-btn:hover { background: #3A1418; color: #FFFFFF; }
+.fq .fq-btn:active { transform: scale(0.97); }
+.fq .fq-btn:focus-visible { outline: 1px solid #FFFFFF; outline-offset: 4px; }
+.fq .fq-header .fl-header-inner,
+.fq .fq-hero-title,
+.fq .fq-hero-line,
+.fq .fq-hero-actions { animation: motion-rise 700ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 250ms both; }
+
+/* The band name is now a section title (the page title lives on the photo) */
+.fq .fq-band-title { font-size: clamp(40px, 5.6vw, 76px); }
+
+/* ---------- What I offer ---------- */
+.fq .fq-offer { background: #FFFFFF; padding: clamp(80px, 10vw, 128px) 24px; }
+.fq .fq-offer-inner { max-width: 1200px; margin: 0 auto; }
+.fq .fq-offer-title {
+  margin: 0 auto;
+  max-width: 20ch;
+  text-align: center;
+  font-family: var(--fq-font);
+  font-size: clamp(32px, 4.2vw, 54px);
+  font-weight: 100;
+  line-height: 1.06;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--fq-ink);
+}
+.fq .fq-offer-intro { margin: 22px auto 0; max-width: 60ch; text-align: center; font-family: var(--fq-font); font-size: 16px; font-weight: 300; line-height: 1.75; color: #5E544C; }
+.fq .fq-offer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3vw, 40px); margin-top: clamp(48px, 6vw, 72px); }
+.fq .fq-offer-photo { aspect-ratio: 4 / 3; background: #EFE9E1; }
+.fq .fq-offer-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fq .fq-offer-audience { margin: 24px 0 0; font-family: var(--fq-font); font-size: 10.5px; font-weight: 300; letter-spacing: 0.16em; text-transform: uppercase; color: #6B5443; }
+.fq .fq-offer-name { margin: 8px 0 0; font-family: var(--fq-font); font-size: clamp(22px, 2.2vw, 28px); font-weight: 200; letter-spacing: 0.02em; text-transform: uppercase; color: var(--fq-ink); }
+.fq .fq-offer-text { margin: 12px 0 0; max-width: 52ch; font-family: var(--fq-font); font-size: 15.5px; font-weight: 300; line-height: 1.7; color: #4A413A; }
+.fq .fq-offer-item .fq-link { margin-top: 22px; }
+.fq .fq-offer-note { margin: clamp(48px, 6vw, 64px) auto 0; max-width: 60ch; text-align: center; font-family: var(--fq-font); font-size: 13.5px; font-weight: 300; color: #8C7F76; }
+
+@media (max-width: 760px) {
+  .fq .fq-offer-grid { grid-template-columns: 1fr; }
+  .fq .fq-hero-actions { flex-direction: column; gap: 18px; }
+  .fq .fq-btn { width: min(320px, 100%); justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fq .fq-hero-title,
+  .fq .fq-hero-actions { animation: none; }
 }

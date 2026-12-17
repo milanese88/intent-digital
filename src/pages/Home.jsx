@@ -233,7 +233,7 @@ export default function Home({ navigateTo }) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const root = document.querySelector('.florencia-home.fq');
     if (!root) return undefined;
-    const targets = root.querySelectorAll('.fq-band-inner, main > section .fl-container');
+    const targets = root.querySelectorAll('.fq-band-inner, .fq-offer-inner, main > section .fl-container');
     targets.forEach((el) => el.classList.add('fq-reveal'));
     root.classList.add('fq-motion');
     const io = new IntersectionObserver((entries) => {
@@ -357,8 +357,25 @@ export default function Home({ navigateTo }) {
         )}
       </header>
 
-        <section className="fq-hero" aria-label="Introduction">
-          <p className="fq-hero-line">{HOME_CONTENT.quiet.heroLine}</p>
+        <section className="fq-hero" aria-labelledby="fq-hero-title">
+          <h1 id="fq-hero-title" className="fq-hero-title">{HOME_CONTENT.quiet.heroTitle}</h1>
+          <p className="fq-hero-line">{HOME_CONTENT.quiet.heroFact}</p>
+          <div className="fq-hero-actions">
+            <a
+              href={HOME_CONTENT.quiet.heroCta.href}
+              className="fq-btn"
+              onClick={(e) => handleAction(e, HOME_CONTENT.quiet.heroCta)}
+            >
+              {HOME_CONTENT.quiet.heroCta.label}
+            </a>
+            <a
+              href={HOME_CONTENT.quiet.heroLink.href}
+              className="fq-link fq-link--light"
+              onClick={(e) => handleAction(e, HOME_CONTENT.quiet.heroLink)}
+            >
+              {HOME_CONTENT.quiet.heroLink.label}
+            </a>
+          </div>
         </section>
       </div>
 
@@ -366,7 +383,7 @@ export default function Home({ navigateTo }) {
         {/* Intro band: warm brown, hairline name */}
         <section className="fq-band" aria-labelledby="fq-title">
           <div className="fq-band-inner">
-            <h1 id="fq-title" className="fq-band-title">{HOME_CONTENT.quiet.band.title}</h1>
+            <h2 id="fq-title" className="fq-band-title">{HOME_CONTENT.quiet.band.title}</h2>
             <p className="fq-band-sub">{HOME_CONTENT.quiet.band.subtitle}</p>
             <p className="fq-band-intro">{HOME_CONTENT.quiet.band.intro}</p>
             <a
@@ -376,6 +393,28 @@ export default function Home({ navigateTo }) {
             >
               {HOME_CONTENT.quiet.band.cta.label}
             </a>
+          </div>
+        </section>
+
+        {/* What I offer: two ways to work together */}
+        <section id="offer" className="fq-offer" aria-labelledby="fq-offer-title">
+          <div className="fq-offer-inner">
+            <h2 id="fq-offer-title" className="fq-offer-title">{HOME_CONTENT.quiet.offer.heading}</h2>
+            <p className="fq-offer-intro">{HOME_CONTENT.quiet.offer.intro}</p>
+            <div className="fq-offer-grid">
+              {HOME_CONTENT.quiet.offer.items.map((item) => (
+                <article key={item.title} className="fq-offer-item">
+                  <div className="fq-offer-photo motion-zoom">
+                    <img src={item.image.src} alt={item.image.alt} loading="lazy" decoding="async" />
+                  </div>
+                  <p className="fq-offer-audience">{item.audience}</p>
+                  <h3 className="fq-offer-name">{item.title}</h3>
+                  <p className="fq-offer-text">{item.text}</p>
+                  <a href={item.cta.href} className="fq-link" onClick={(e) => handleAction(e, item.cta)}>{item.cta.label}</a>
+                </article>
+              ))}
+            </div>
+            <p className="fq-offer-note">{HOME_CONTENT.quiet.offer.note}</p>
           </div>
         </section>
 
