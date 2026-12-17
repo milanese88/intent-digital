@@ -137,6 +137,20 @@ const LIST_QUIET_CSS = `
 #portal-root[data-look="clean"] .ds-list-hero button { text-transform: uppercase !important; }
 #portal-root[data-look="clean"] .investor-compact-card { border-radius: 0 !important; box-shadow: none !important; border: none !important; border-bottom: 1px solid #E4DDD3 !important; background: transparent !important; }
 
+/* ---- Saved list + map: square corners, hairlines, thin caps (matches homepage) ---- */
+#portal-root[data-look="clean"] .investor-split-view [style*="border-radius"] { border-radius: 0 !important; }
+#portal-root[data-look="clean"] .investor-split-view [style*="box-shadow"] { box-shadow: none !important; }
+#portal-root[data-look="clean"] .investor-split-view [style*="font-weight: 700"],
+#portal-root[data-look="clean"] .investor-split-view [style*="font-weight: 600"] { font-weight: 400 !important; }
+#portal-root[data-look="clean"] .investor-split-col-label { font-family: 'Inter Tight', sans-serif !important; font-weight: 300 !important; letter-spacing: 0.18em !important; color: #6B5443 !important; }
+#portal-root[data-look="clean"] .investor-split-map-pills { display: flex; gap: 22px !important; }
+#portal-root[data-look="clean"] .investor-split-map-pills button { background: transparent !important; border: none !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; padding: 4px 0 !important; font-family: 'Inter Tight', sans-serif !important; font-size: 11px !important; font-weight: 300 !important; letter-spacing: 0.16em !important; text-transform: uppercase; color: #8C7F76 !important; }
+#portal-root[data-look="clean"] .investor-split-map-pills button[style*="var(--secondary-color, #41101B)"] { color: #1B130D !important; border-bottom-color: #1B130D !important; }
+#portal-root[data-look="clean"] .investor-split-map-container .maplibregl-map,
+#portal-root[data-look="clean"] .investor-split-map-container .mapboxgl-map,
+#portal-root[data-look="clean"] .investor-split-map-container > div:last-child { border-radius: 0 !important; }
+#portal-root[data-look="clean"] .investor-marker-pill { border-radius: 0 !important; border-width: 1px !important; font-family: 'Inter Tight', sans-serif !important; font-weight: 400 !important; letter-spacing: 0.04em; }
+#portal-root[data-look="clean"] .investor-split-view .ds-num, #portal-root[data-look="clean"] .investor-compact-card h3 { font-weight: 400; }
 `;
 
 const STUDIO_MOBILE_CSS = `

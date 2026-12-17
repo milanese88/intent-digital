@@ -185,8 +185,8 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
           onClick={(e) => { e.preventDefault(); if (navigateTo) navigateTo('home'); }}
           style={{ display: 'block', padding: '30px 18px 26px', textAlign: 'center', textDecoration: 'none', color: '#FAF6F0' }}
         >
-          <span style={{ display: 'block', fontFamily: "'Inter Tight', sans-serif", fontWeight: 200, fontSize: '14px', letterSpacing: '0.2em', textTransform: 'uppercase', lineHeight: 1.2 }}>Florencia Nuñez</span>
-          <span style={{ display: 'block', marginTop: '7px', fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '8.5px', letterSpacing: '0.26em', textTransform: 'uppercase', color: 'rgba(234, 223, 210, 0.7)' }}>Owner portal</span>
+          <img src="/images/brand/florencia-nunez-wordmark-white.webp" alt="Florencia Nuñez" width="1600" height="226" decoding="async" style={{ display: 'block', width: '150px', height: 'auto', margin: '0 auto' }} />
+          <span style={{ display: 'block', marginTop: '7px', fontFamily: "'Inter Tight', sans-serif", fontWeight: 300, fontSize: '8.5px', letterSpacing: '0.26em', textTransform: 'uppercase', color: 'rgba(234, 223, 210, 0.78)', marginTop: '10px' }}>Owner portal</span>
         </a>
       ) : (
         <div style={{ padding: '40px 24px', textAlign: 'center' }}>
@@ -284,9 +284,6 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
         </aside>
       )}
 
-      {/* MOBILE HEADER & DRAWER */}
-      <div className="mobile-only" style={{ width: '100%' }}>
-      </div>
 
       {/* MAIN CONTENT AREA */}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, backgroundColor: clean ? 'transparent' : 'var(--cream)' }}>
@@ -305,7 +302,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
         }}>
           {clean ? (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', color: '#1B130D' }}>
-              <span style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 200, fontSize: '14px', letterSpacing: '0.2em', textTransform: 'uppercase' }}>Florencia Nuñez</span>
+              <img src="/images/brand/florencia-nunez-wordmark-espresso.webp" alt="Florencia Nuñez" width="1600" height="226" decoding="async" style={{ display: 'block', width: '128px', height: 'auto' }} />
             </span>
           ) : (
             <img src="/intent-digital-logo-web.png" alt="Intent Digital Logo" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />

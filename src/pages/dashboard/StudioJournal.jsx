@@ -26,6 +26,55 @@ function formatDate(date = new Date()) {
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+
+/* Quiet luxury layer for the Studio Journal: same rules as the public homepage.
+   Thin uppercase Inter Tight titles, no script or italics, square corners,
+   hairlines instead of shadows, underlined text links, one square burgundy button. */
+const SJ_QUIET_CSS = `
+.sj-quiet { --sj-ink: #1B130D; --sj-text: #4A413A; --sj-muted: #6B5443; --sj-line: #E4DDD3; font-family: 'Inter Tight', 'Inter', sans-serif; }
+.sj-quiet > header { padding-top: 24px !important; padding-bottom: 44px !important; border-bottom: 1px solid var(--sj-line) !important; }
+.sj-quiet .sj-spec { margin: 0 0 18px; font-size: 10.5px; font-weight: 300; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sj-muted); }
+.sj-quiet .sj-title { margin: 0; font-family: 'Inter Tight', sans-serif !important; font-size: clamp(40px, 5.4vw, 68px) !important; font-weight: 100 !important; line-height: 1.02; letter-spacing: -0.01em; text-transform: uppercase; color: var(--sj-ink) !important; }
+.sj-quiet .sj-sub { margin: 16px auto 0; max-width: 60ch; font-size: 15px; font-weight: 300; line-height: 1.6; color: var(--sj-text); }
+
+/* Titles: hairline caps, no serif, no italics */
+.sj-quiet h2, .sj-quiet h3, .sj-quiet h4 { font-family: 'Inter Tight', sans-serif !important; font-weight: 200 !important; font-style: normal !important; text-transform: uppercase; letter-spacing: 0.01em !important; line-height: 1.12 !important; }
+.sj-quiet h2 em, .sj-quiet h3 em, .sj-quiet h4 em, .sj-quiet em { font-family: inherit !important; font-style: normal !important; }
+.sj-quiet [style*="font-display"] { font-family: 'Inter Tight', sans-serif !important; }
+.sj-quiet [style*="font-script"], .sj-quiet .ui-script-accent { font-family: 'Inter Tight', sans-serif !important; font-size: 11px !important; font-weight: 300 !important; letter-spacing: 0.16em !important; text-transform: uppercase; transform: none !important; }
+.sj-quiet [style*="italic"] { font-style: normal !important; }
+
+/* Section labels: small caps, no numbers */
+.sj-quiet .ui-eyebrow { font-family: 'Inter Tight', sans-serif !important; font-size: 11px !important; font-weight: 300 !important; letter-spacing: 0.18em !important; color: var(--sj-muted) !important; }
+.sj-quiet .ui-numeral { display: none !important; }
+.sj-quiet [style*="font-weight: 700"], .sj-quiet [style*="font-weight: 600"] { font-weight: 400 !important; }
+
+/* Square corners, hairlines, no floating shadows */
+.sj-quiet .ui-card { border-radius: 0 !important; box-shadow: none !important; border: 1px solid var(--sj-line) !important; }
+.sj-quiet .ui-card-hoverable:hover { transform: none !important; border-color: #CFC4B6 !important; }
+.sj-quiet [style*="border-radius"] { border-radius: 0 !important; }
+.sj-quiet [style*="box-shadow"] { box-shadow: none !important; }
+.sj-quiet .ui-pill { border-radius: 0 !important; font-weight: 400 !important; letter-spacing: 0.14em !important; }
+
+/* Buttons: primary is one square burgundy block, the rest are underlined text links */
+.sj-quiet .ui-btn { border-radius: 0 !important; box-shadow: none !important; font-family: 'Inter Tight', sans-serif !important; font-size: 11px !important; font-weight: 400 !important; letter-spacing: 0.16em !important; text-transform: uppercase; }
+.sj-quiet .ui-btn-primary { background: #3A1418 !important; border: 1px solid #3A1418 !important; color: #FAF6F0 !important; padding: 13px 22px !important; }
+.sj-quiet .ui-btn-primary:hover { background: var(--sj-ink) !important; border-color: var(--sj-ink) !important; }
+.sj-quiet .ui-btn-secondary, .sj-quiet .ui-btn-ghost, .sj-quiet .ui-btn-tertiary { background: transparent !important; border: none !important; border-bottom: 1px solid currentColor !important; padding: 4px 0 !important; color: var(--sj-ink) !important; min-height: 0 !important; }
+.sj-quiet .ui-btn-secondary:hover, .sj-quiet .ui-btn-ghost:hover, .sj-quiet .ui-btn-tertiary:hover { opacity: 0.65; }
+.sj-quiet button[style*="background: none"] { font-family: 'Inter Tight', sans-serif !important; font-weight: 300 !important; letter-spacing: 0.16em !important; color: var(--sj-ink) !important; border-bottom: 1px solid currentColor !important; border-radius: 0 !important; padding: 2px 0 !important; }
+
+/* Dark study band: warm brown like the homepage, light text */
+.sj-quiet [style*="var(--espresso, #1E1509)"][style*="padding: 36px 40px"] { background: #3A2A1E !important; }
+.sj-quiet [style*="var(--espresso, #1E1509)"][style*="padding: 36px 40px"] h2,
+.sj-quiet [style*="var(--espresso, #1E1509)"][style*="padding: 36px 40px"] h3 { color: #FAF6F0 !important; }
+.sj-quiet .ui-btn-cream-on-dark, .sj-quiet .ui-btn-primary-on-dark, .sj-quiet .ui-btn-accent { background: #FAF6F0 !important; border: 1px solid #FAF6F0 !important; color: var(--sj-ink) !important; padding: 13px 22px !important; }
+.sj-quiet .ui-btn-outline-on-dark { background: transparent !important; border: none !important; border-bottom: 1px solid currentColor !important; padding: 4px 0 !important; color: #FAF6F0 !important; }
+.sj-quiet .ui-btn-text { color: var(--sj-ink) !important; border-bottom: 1px solid currentColor !important; padding: 4px 0 !important; }
+.sj-quiet [style*="padding: 36px 40px"] [style*="var(--burgundy, #BDD3E2)"] { color: #BDD3E2 !important; }
+.sj-quiet ::selection { background: #BDD3E2; color: var(--sj-ink); }
+`;
+
 export default function StudioJournal({ setActiveTab, navigateTo }) {
   // Main journal state
   const [stats, setStats] = useState(null);
@@ -588,12 +637,13 @@ export default function StudioJournal({ setActiveTab, navigateTo }) {
   const projectsOverTargetCount = stats?.projectsOverTargetCount || 0;
 
   return (
-    <div className="studio-journal-container" style={{
+    <div className="studio-journal-container sj-quiet" style={{
       maxWidth: '1160px',
       margin: '0 auto',
       paddingBottom: '80px',
       boxSizing: 'border-box'
     }}>
+      <style>{SJ_QUIET_CSS}</style>
       {/* Toast Notification */}
       {toastMessage && (
         <div style={{
@@ -628,60 +678,11 @@ export default function StudioJournal({ setActiveTab, navigateTo }) {
         borderBottom: '1px solid var(--border)',
         marginBottom: '40px'
       }}>
-        {/* Today's Date in Handwritten Script */}
-        <div style={{ marginBottom: '8px' }}>
-          <span style={{
-            fontFamily: "var(--font-script, 'Dreams on Paper', cursive)",
-            fontSize: '26px',
-            color: 'var(--burgundy, #41101B)',
-            display: 'inline-block',
-            transform: 'rotate(-2deg)',
-            letterSpacing: '0.02em',
-            userSelect: 'none'
-          }}>
-            {formatDate()}
-          </span>
-        </div>
-
-        {/* Issue Eyebrow */}
-        <div style={{
-          fontFamily: 'var(--font-sans)',
-          fontSize: '11px',
-          fontWeight: 700,
-          letterSpacing: '0.22em',
-          textTransform: 'uppercase',
-          color: 'var(--muted, #52453C)',
-          marginBottom: '12px'
-        }}>
-          ISSUE NO. {issueNumber} · FOR {ownerFirstName}
-        </div>
-
-        {/* Serif H1 Display Title */}
-        <h1 style={{
-          fontFamily: 'var(--font-display, "Atelier Fleur", Georgia, serif)',
-          fontSize: 'clamp(44px, 5.8vw, 72px)',
-          fontWeight: 400,
-          lineHeight: 1.05,
-          letterSpacing: '-0.025em',
-          color: 'var(--espresso, #1E1509)',
-          margin: '0 0 10px 0'
-        }}>
-          The Studio Journal
-        </h1>
-
-        {/* Italic Serif Subtitle (Same color as title) */}
-        <p style={{
-          fontFamily: 'var(--font-display, "Atelier Fleur", Georgia, serif)',
-          fontSize: 'clamp(17px, 2.2vw, 21px)',
-          fontStyle: 'italic',
-          color: 'var(--espresso, #1E1509)',
-          margin: '0 auto',
-          maxWidth: '680px',
-          lineHeight: 1.45,
-          opacity: 0.9
-        }}>
-          Design, deals & discoveries — a page for a curious mind.
+        <p className="sj-spec">
+          {formatDate()} · Issue no. {issueNumber} · For {ownerFirstName.charAt(0) + ownerFirstName.slice(1).toLowerCase()}
         </p>
+        <h1 className="sj-title">The Studio Journal</h1>
+        <p className="sj-sub">Design, deals and what I'm learning, on one page.</p>
       </header>
 
       {/* =====================================================================
@@ -698,7 +699,6 @@ export default function StudioJournal({ setActiveTab, navigateTo }) {
           gap: '12px'
         }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px' }}>
-            <Numeral number="01" size="md" color="var(--burgundy)" />
             <Eyebrow style={{ margin: 0 }}>TODAY'S INSPIRATION</Eyebrow>
           </div>
 
@@ -922,7 +922,6 @@ export default function StudioJournal({ setActiveTab, navigateTo }) {
             gap: '12px'
           }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px' }}>
-              <Numeral number="02" size="md" color="var(--burgundy)" />
               <Eyebrow style={{ margin: 0 }}>WHAT I'M LEARNING</Eyebrow>
             </div>
 
@@ -1074,7 +1073,6 @@ export default function StudioJournal({ setActiveTab, navigateTo }) {
             gap: '12px'
           }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px' }}>
-              <Numeral number="03" size="md" color="var(--burgundy)" />
               <Eyebrow style={{ margin: 0 }}>ON MY DESK</Eyebrow>
             </div>
           </div>
@@ -1197,7 +1195,6 @@ export default function StudioJournal({ setActiveTab, navigateTo }) {
           gap: '12px'
         }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px' }}>
-            <Numeral number="04" size="md" color="var(--burgundy)" />
             <Eyebrow style={{ margin: 0 }}>A DEAL I'M STUDYING</Eyebrow>
           </div>
         </div>
