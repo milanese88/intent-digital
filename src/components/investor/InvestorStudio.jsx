@@ -4335,7 +4335,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                             fontSize: '20px'
                           }}
                         >
-                          🏗️
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" aria-hidden="true"><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></svg>
                         </div>
                         <div>
                           <div style={{ fontFamily: 'var(--font-sans, "Montserrat", sans-serif)', fontSize: '13.5px', fontWeight: 700, color: 'var(--espresso, #1B130D)' }}>

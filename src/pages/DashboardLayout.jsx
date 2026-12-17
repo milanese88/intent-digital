@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePortalTheme } from '../context/PortalThemeContext.jsx';
 import { isCleanLook } from '../utils/themeFonts.js';
+import '../styles/portal-quiet.css';
 
 // Thin line icons for the Clean look sidebar
 const ICONS = {

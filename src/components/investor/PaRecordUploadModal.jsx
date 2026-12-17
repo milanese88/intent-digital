@@ -298,7 +298,7 @@ export default function PaRecordUploadModal({
                     onChange={handleFileChange}
                     style={{ display: 'none' }}
                   />
-                  <div style={{ fontSize: '32px', marginBottom: '8px' }}>📄</div>
+                  <div style={{ fontSize: '10.5px', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#6B5443', marginBottom: '8px' }}>PDF</div>
                   <div style={{ fontWeight: 700, fontSize: '13px', color: '#34292A' }}>
                     {file ? file.name : 'Click to select Property Appraiser record PDF'}
                   </div>

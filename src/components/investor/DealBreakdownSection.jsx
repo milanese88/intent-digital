@@ -717,7 +717,7 @@ export default function DealBreakdownSection({
                 title="Upload Property Appraiser record PDF (strictly non-PII)"
                 style={{ borderColor: '#34292A', color: '#34292A' }}
               >
-                📄 Upload PA Record (PDF)
+                Upload PA record (PDF)
               </Button>
             )}
             <Button

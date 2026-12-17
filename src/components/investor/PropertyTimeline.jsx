@@ -219,7 +219,7 @@ export default function PropertyTimeline({
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {!isPalmBeach && onUploadPaRecord && (
             <Button variant="outline" size="sm" onClick={onUploadPaRecord} style={{ fontSize: '11px' }}>
-              📄 Upload PA Record (PDF)
+              Upload PA record (PDF)
             </Button>
           )}
           {onAddPermit && (
@@ -310,7 +310,7 @@ export default function PropertyTimeline({
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '18px' }}>{m.icon}</span>
+              <span aria-hidden="true" style={{ display: 'inline-block', width: '7px', height: '7px', backgroundColor: '#3A1418', flexShrink: 0 }} />
               <span style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', color: m.color }}>
                 Step {idx + 1}
               </span>

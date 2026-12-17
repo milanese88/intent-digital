@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { installPartnerFetch } from '../utils/partnerFetch.js';
+import '../styles/portal-quiet.css';
 import { PortalThemeProvider, usePortalTheme } from '../context/PortalThemeContext.jsx';
 
 const DealReportPage = lazy(() => import('./investor/DealReportPage.jsx'));

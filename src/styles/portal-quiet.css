@@ -1,0 +1,152 @@
+/* ==========================================================================
+   Portal quiet layer: the homepage look across the whole Owner Portal
+   (dashboard, Investor Studio and its tools, Designer Hub, Learning Lab,
+   email templates, blogs, settings) and partner share pages.
+
+   Rules, same as florencia-quiet.css on the public site:
+   - Inter Tight; titles thin and uppercase; no serif, script or italics
+   - square corners and hairlines; no floating shadows
+   - no heavy bold; numbers stay regular weight
+   - tabs are thin underlines; buttons are square
+   - tags are square hairline labels; no orange
+   - light text on dark grounds, dark text on light grounds
+
+   Scoped with a doubled id so it outranks component style strings,
+   and only when the portal look is "clean".
+   ========================================================================== */
+
+/* ---- Type ---------------------------------------------------------------- */
+#portal-root#portal-root[data-look="clean"] [style*="Playfair"],
+#portal-root#portal-root[data-look="clean"] [style*="Atelier Fleur"],
+#portal-root#portal-root[data-look="clean"] [style*="Instrument Serif"],
+#portal-root#portal-root[data-look="clean"] [style*="font-display"],
+#portal-root#portal-root[data-look="clean"] [style*="font-serif"],
+#portal-root#portal-root[data-look="clean"] [style*="font-heading"],
+#portal-root#portal-root[data-look="clean"] [style*="Georgia"],
+#portal-root#portal-root[data-look="clean"] [style*="Montserrat"] {
+  font-family: 'Inter Tight', 'Inter', sans-serif !important;
+}
+#portal-root#portal-root[data-look="clean"] [style*="font-script"],
+#portal-root#portal-root[data-look="clean"] [style*="Dreams on Paper"],
+#portal-root#portal-root[data-look="clean"] .ui-script-accent {
+  font-family: 'Inter Tight', sans-serif !important;
+  font-size: 11px !important; font-weight: 300 !important;
+  letter-spacing: 0.16em !important; text-transform: uppercase !important;
+  transform: none !important;
+}
+#portal-root#portal-root[data-look="clean"] [style*="font-style: italic"],
+#portal-root#portal-root[data-look="clean"] em,
+#portal-root#portal-root[data-look="clean"] i:not([class]) { font-style: normal !important; }
+
+/* Page and section titles: hairline caps. Colour is left alone so a title
+   on a dark card stays light and a title on cream stays dark. */
+#portal-root#portal-root[data-look="clean"] h1,
+#portal-root#portal-root[data-look="clean"] h2 {
+  font-family: 'Inter Tight', sans-serif !important;
+  font-weight: 200 !important; font-style: normal !important;
+  text-transform: uppercase !important; letter-spacing: 0.01em !important;
+  line-height: 1.1 !important;
+}
+#portal-root#portal-root[data-look="clean"] h3,
+#portal-root#portal-root[data-look="clean"] h4 {
+  font-family: 'Inter Tight', sans-serif !important;
+  font-weight: 300 !important; font-style: normal !important;
+  letter-spacing: 0 !important;
+}
+
+/* No heavy bold anywhere; hierarchy comes from size and caps */
+#portal-root#portal-root[data-look="clean"] [style*="font-weight: 800"],
+#portal-root#portal-root[data-look="clean"] [style*="font-weight: 700"],
+#portal-root#portal-root[data-look="clean"] [style*="font-weight: bold"],
+#portal-root#portal-root[data-look="clean"] b,
+#portal-root#portal-root[data-look="clean"] strong,
+#portal-root#portal-root[data-look="clean"] th { font-weight: 500 !important; }
+#portal-root#portal-root[data-look="clean"] [style*="font-weight: 600"] { font-weight: 400 !important; }
+
+/* Small uppercase labels: light and tracked, like the homepage captions */
+#portal-root#portal-root[data-look="clean"] th,
+#portal-root#portal-root[data-look="clean"] .ui-eyebrow {
+  font-family: 'Inter Tight', sans-serif !important;
+  font-weight: 400 !important; letter-spacing: 0.16em !important;
+}
+
+/* ---- Shape: square corners, hairlines, no floating shadows ---------------- */
+#portal-root#portal-root[data-look="clean"] *:not([style*="border-radius: 50%"]):not(input[type="radio"]):not([class*="avatar"]):not([class*="dot"]):not(.maplibregl-ctrl-compass):not(.maplibregl-marker) {
+  border-radius: 0 !important;
+}
+#portal-root#portal-root[data-look="clean"] *:not([role="dialog"]):not([role="menu"]):not([role="listbox"]):not(.maplibregl-popup-content) {
+  box-shadow: none !important;
+}
+#portal-root#portal-root[data-look="clean"] .ui-card { border: 1px solid #E4DDD3 !important; }
+
+/* Popovers and dialogs keep a hairline instead of a shadow */
+#portal-root#portal-root[data-look="clean"] [role="dialog"],
+#portal-root#portal-root[data-look="clean"] [role="menu"],
+#portal-root#portal-root[data-look="clean"] [role="listbox"] {
+  border-radius: 0 !important; border: 1px solid #DCD3C7 !important;
+  box-shadow: 0 18px 40px rgba(27, 19, 13, 0.12) !important;
+}
+
+/* ---- Buttons --------------------------------------------------------------
+   The old site-wide rule gave every button a 999px pill and bold caps.
+   Inside the portal buttons are square, light and tracked. */
+#portal-root#portal-root[data-look="clean"] button {
+  border-radius: 0 !important;
+  font-family: 'Inter Tight', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+#portal-root#portal-root[data-look="clean"] button[style*="var(--burgundy)"],
+#portal-root#portal-root[data-look="clean"] button[style*="#3A1418"],
+#portal-root#portal-root[data-look="clean"] button[style*="#41101B"],
+#portal-root#portal-root[data-look="clean"] button[style*="rgb(58, 20, 24)"],
+#portal-root#portal-root[data-look="clean"] .ui-btn-primary {
+  font-weight: 400 !important; letter-spacing: 0.14em !important;
+  text-transform: uppercase !important; font-size: 10.5px !important;
+}
+
+/* ---- Tabs: thin caps, a 1px underline on the open one --------------------- */
+#portal-root#portal-root[data-look="clean"] [role="tab"] {
+  background: transparent !important; border: none !important;
+  border-bottom: 1px solid transparent !important; border-radius: 0 !important;
+  font-family: 'Inter Tight', sans-serif !important; font-size: 11px !important;
+  font-weight: 300 !important; letter-spacing: 0.16em !important;
+  text-transform: uppercase !important; color: #8C7F76 !important;
+  box-shadow: none !important; outline-offset: -2px;
+}
+#portal-root#portal-root[data-look="clean"] [role="tab"][aria-selected="true"] {
+  color: #1B130D !important; font-weight: 400 !important;
+  border-bottom-color: #1B130D !important;
+}
+#portal-root#portal-root[data-look="clean"] [role="tab"]:hover { color: #1B130D !important; }
+
+/* Tab count badges were orange; now a quiet square count */
+#portal-root#portal-root[data-look="clean"] [style*="rgba(240, 173, 78"] {
+  background: transparent !important; border: 1px solid #DCD3C7 !important;
+  color: #6B5443 !important; font-weight: 400 !important;
+}
+
+/* ---- Tags and pills: square hairline labels ------------------------------- */
+#portal-root#portal-root[data-look="clean"] .ui-pill,
+#portal-root#portal-root[data-look="clean"] .investor-pill-tag {
+  border-radius: 0 !important; font-weight: 400 !important;
+}
+
+/* ---- Form fields ---------------------------------------------------------- */
+#portal-root#portal-root[data-look="clean"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+#portal-root#portal-root[data-look="clean"] select,
+#portal-root#portal-root[data-look="clean"] textarea {
+  border-radius: 0 !important; font-family: 'Inter Tight', sans-serif;
+}
+#portal-root#portal-root[data-look="clean"] input[type="checkbox"] { border-radius: 0 !important; accent-color: #3A1418; }
+#portal-root#portal-root[data-look="clean"] input[type="radio"],
+#portal-root#portal-root[data-look="clean"] input[type="range"] { accent-color: #3A1418; }
+
+/* ---- Contrast: light text on the dark cards, dark on light ---------------- */
+#portal-root#portal-root[data-look="clean"] [style*="background-color: rgb(27, 19, 13)"] :is(h1, h2, h3, h4),
+#portal-root#portal-root[data-look="clean"] [style*="background-color: var(--espresso"] :is(h1, h2, h3, h4),
+#portal-root#portal-root[data-look="clean"] [style*="background: var(--espresso"] :is(h1, h2, h3, h4),
+#portal-root#portal-root[data-look="clean"] [style*="background-color: rgb(58, 42, 30)"] :is(h1, h2, h3, h4) { color: #FAF6F0; }
+
+/* ---- Maps ----------------------------------------------------------------- */
+#portal-root#portal-root[data-look="clean"] .investor-marker-pill { border-radius: 0 !important; border-width: 1px !important; font-weight: 400 !important; }

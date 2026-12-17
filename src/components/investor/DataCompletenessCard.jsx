@@ -35,7 +35,7 @@ export default function DataCompletenessCard({
       {/* Header Row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '18px' }}>📊</span>
+          
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h4 style={{ fontFamily: 'Playfair Display, Cormorant Garamond, serif', fontSize: '17px', fontWeight: 600, color: '#34292A', margin: 0 }}>
@@ -77,7 +77,7 @@ export default function DataCompletenessCard({
               }}
               title="Paste listing description from Zillow, Redfin, or MLS to fill price, beds, baths, and features"
             >
-              📋 Paste listing details
+              Paste listing details
             </Button>
           )}
           {onRefreshCounty && (
@@ -137,7 +137,7 @@ export default function DataCompletenessCard({
                 color: '#34292A'
               }}
             >
-              ⚠️ {item.missingReason || item.label}
+              {item.missingReason || item.label}
             </span>
           ))}
         </div>
@@ -171,7 +171,7 @@ export default function DataCompletenessCard({
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontSize: '12px' }}>{item.isComplete ? '✓' : '⚠️'}</span>
+                  <span style={{ fontSize: '12px' }}>{item.isComplete ? '✓' : '○'}</span>
                   <span style={{ fontSize: '12px', fontWeight: 600, color: '#34292A' }}>{item.label}</span>
                 </div>
                 {item.isComplete ? (
