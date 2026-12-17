@@ -945,12 +945,14 @@ export default function UnderwritePanel({
         strategy,
         results,
         inputs: currentInputs,
+        // Every strategy's inputs, so the Best move tab can rank them all on the same assumptions
+        strategyInputs: { rental: rentalInputs, flip: flipInputs, brrrr: brrrrInputs, live_in: liveInInputs },
         isSaving,
         isSaveDisabled,
         handleSaveAnalysis: () => handleSaveAnalysis()
       });
     }
-  }, [strategy, results, currentInputs, isSaving, isSaveDisabled]);
+  }, [strategy, results, currentInputs, rentalInputs, flipInputs, brrrrInputs, liveInInputs, isSaving, isSaveDisabled]);
 
   // Delete Analysis Handler
   const handleDeleteAnalysis = async (id) => {

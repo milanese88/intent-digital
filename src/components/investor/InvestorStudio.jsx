@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import AddressAutocomplete from './AddressAutocomplete.jsx';
 import UnderwritePanel from './UnderwritePanel.jsx';
+import BestMoveSection from './BestMoveSection.jsx';
 import FormattedNumberInput from './FormattedNumberInput.jsx';
 import InvestorMap from './InvestorMap.jsx';
 import CountyRecordCard from './CountyRecordCard.jsx';
@@ -192,6 +193,7 @@ const MOBILE_TABS = [
   { id: '__more', label: 'More', icon: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></> }
 ];
 const MOBILE_MORE_ITEMS = [
+  { id: 'best_move', label: 'Best move' },
   { id: 'appraisal', label: 'Appraisal' },
   { id: 'site', label: 'Site & zoning' },
   { id: 'max_offer', label: 'Max offer' },
@@ -226,7 +228,7 @@ function calculateMedian(numbers) {
   return (valid[mid - 1] + valid[mid]) / 2;
 }
 
-const VALID_PROPERTY_TABS = ['overview', 'comps', 'appraisal', 'site', 'due_diligence', 'max_offer', 'deal', 'breakdown', 'photos'];
+const VALID_PROPERTY_TABS = ['overview', 'best_move', 'comps', 'appraisal', 'site', 'due_diligence', 'max_offer', 'deal', 'breakdown', 'photos'];
 
 function resolvePropertyTabFromSearch(searchStr) {
   const params = new URLSearchParams(searchStr);
@@ -3936,6 +3938,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                   >
                     {[
                       { id: 'overview', label: 'Overview', badge: overviewBadgeCount },
+                      { id: 'best_move', label: 'Best move', badge: 0 },
                       { id: 'comps', label: 'Value & comps', badge: compsBadgeCount },
                       { id: 'appraisal', label: 'Appraisal', badge: appraisalBadgeCount },
                       { id: 'site', label: 'Site & zoning', badge: siteBadgeCount },
@@ -4006,6 +4009,36 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                   {/* ========================================================================= */}
                   {/* 4. TAB PANELS                                                             */}
                   {/* ========================================================================= */}
+
+                  {/* TAB: BEST MOVE (every strategy ranked on location, comps and return) */}
+                  <div
+                    role="tabpanel"
+                    id="panel-best_move"
+                    aria-labelledby="tab-best_move"
+                    style={{ display: activeTab === 'best_move' ? 'block' : 'none' }}
+                  >
+                    {activeTab === 'best_move' && (
+                      <SectionErrorBoundary
+                        section="best-move(property)"
+                        label="Best move"
+                        resetKey={activeProperty?.id}
+                      >
+                        <BestMoveSection
+                          property={activeProperty}
+                          strategyInputs={underwriteSummary?.strategyInputs}
+                          profile={buyingProfile}
+                          appraisalAsIs={appraisalAsIsGrid?.reconciledValue || rawCompValue || null}
+                          appraisalArv={hasRenovationBudget ? (appraisalArvGrid?.reconciledValue || null) : null}
+                          asIsGrid={appraisalAsIsGrid}
+                          usedCompCount={appraisalAsIsGrid?.usedComps?.length ?? includedComps.length}
+                          market={zipMarketSummary}
+                          isSFHA={isSFHA}
+                          floodZone={floodZone}
+                          onGoToTab={(tabId) => handleSelectTab(tabId)}
+                        />
+                      </SectionErrorBoundary>
+                    )}
+                  </div>
 
                   {/* TAB 1: OVERVIEW */}
                   <div
