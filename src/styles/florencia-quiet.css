@@ -479,8 +479,8 @@
     radial-gradient(ellipse 70% 55% at 50% 58%, rgba(27, 19, 13, 0.5) 0%, rgba(27, 19, 13, 0.18) 70%, rgba(27, 19, 13, 0) 100%),
     linear-gradient(180deg, rgba(27, 19, 13, 0.5) 0%, rgba(27, 19, 13, 0.2) 30%, rgba(27, 19, 13, 0.35) 65%, rgba(27, 19, 13, 0.7) 100%);
 }
-.fq .fq-hero-title { text-shadow: 0 2px 28px rgba(27, 19, 13, 0.55); font-weight: 300; }
-.fq .fq-hero-line { text-shadow: 0 1px 12px rgba(27, 19, 13, 0.6); font-weight: 400; }
+.fq .fq-hero-title { text-shadow: 0 2px 28px rgba(27, 19, 13, 0.55); font-weight: 100; }
+.fq .fq-hero-line { text-shadow: 0 1px 12px rgba(27, 19, 13, 0.6); font-weight: 300; }
 
 .fq .fq-work-photo { filter: saturate(0.7) brightness(0.72); }
 .fq .fq-work::after {
