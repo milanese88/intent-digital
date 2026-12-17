@@ -430,3 +430,65 @@
   .fq .fq-how-step { padding-left: 0 !important; border-left: none !important; border-bottom: 1px solid #E4DDD3; padding-bottom: 20px; }
   .fq .fq-about-row { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* ==========================================================================
+   Contrast layer. The site's global stylesheet paints every h1, h2, h3 and p
+   espresso, which overrode the inherited white on dark sections. Every text
+   element now sets its own colour: light on dark grounds, dark on light ones.
+   ========================================================================== */
+
+/* Dark grounds: photo hero, brown band, work photo, footer */
+.fq .fq-stage h1, .fq .fq-stage h2, .fq .fq-stage p,
+.fq .fq-hero-title, .fq .fq-hero-line { color: #FFFFFF; }
+.fq .fq-hero-line { color: rgba(255, 255, 255, 0.92); }
+
+.fq .fq-band h1, .fq .fq-band h2, .fq .fq-band h3,
+.fq .fq-band-title { color: #FAF6F0; }
+.fq .fq-band-sub { color: #EDE4DA; }
+.fq .fq-band p, .fq .fq-band-intro { color: rgba(250, 246, 240, 0.9); }
+.fq .fq-band .fq-link { color: #FAF6F0; }
+
+.fq .fq-work h1, .fq .fq-work h2, .fq .fq-work h3, .fq .fq-work p,
+.fq .fq-work-title, .fq .fq-work-num { color: #FFFFFF; }
+.fq .fq-work-intro { color: rgba(255, 255, 255, 0.92); }
+.fq .fq-work .fq-cap--light { color: rgba(255, 255, 255, 0.85); }
+.fq .fq-work-detail { color: rgba(255, 255, 255, 0.82); opacity: 1; }
+.fq .fq-work-note { color: rgba(255, 255, 255, 0.8); opacity: 1; }
+.fq .fq-work .fq-link { color: #FFFFFF; }
+
+.fq .fq-footer h1, .fq .fq-footer h2, .fq .fq-footer h3 { color: #FAF6F0; }
+.fq .fq-footer p { color: #CFC3B5; }
+.fq .fq-footer .fq-footer-name { color: #FAF6F0; }
+.fq .fq-footer-cols .fq-cap { color: #A99C8F; }
+.fq .fq-footer-base, .fq .fq-footer-base a, .fq .fq-footer-base p { color: #A99C8F; }
+
+/* Light grounds: offer, how I work, about, journal, closing */
+.fq .fq-offer h2, .fq .fq-offer h3, .fq .fq-how h2, .fq .fq-how h3,
+.fq .fq-about h2, .fq .fq-about h3, .fq .fq-journal h2, .fq .fq-journal h3,
+.fq .fq-close h2, .fq .fq-close h3 { color: var(--fq-ink, #1B130D); }
+.fq .fq-offer p, .fq .fq-how p, .fq .fq-about p, .fq .fq-journal p, .fq .fq-close p { color: #4A413A; }
+.fq .fq-offer .fq-cap, .fq .fq-how .fq-cap, .fq .fq-about .fq-cap,
+.fq .fq-journal .fq-cap, .fq .fq-close .fq-cap, .fq .fq-offer-audience { color: #6B5443; }
+.fq .fq-offer-note, .fq .fq-letter-consent { color: #6E625A; }
+.fq .fq-letter-error { color: #8B1E2D; }
+
+/* Deeper shade behind the words on the photos */
+.fq .fq-stage-photo { filter: brightness(0.7) saturate(0.9); }
+.fq .fq-stage::after {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 58%, rgba(27, 19, 13, 0.5) 0%, rgba(27, 19, 13, 0.18) 70%, rgba(27, 19, 13, 0) 100%),
+    linear-gradient(180deg, rgba(27, 19, 13, 0.5) 0%, rgba(27, 19, 13, 0.2) 30%, rgba(27, 19, 13, 0.35) 65%, rgba(27, 19, 13, 0.7) 100%);
+}
+.fq .fq-hero-title { text-shadow: 0 2px 28px rgba(27, 19, 13, 0.55); font-weight: 300; }
+.fq .fq-hero-line { text-shadow: 0 1px 12px rgba(27, 19, 13, 0.6); font-weight: 400; }
+
+.fq .fq-work-photo { filter: saturate(0.7) brightness(0.72); }
+.fq .fq-work::after {
+  background: linear-gradient(90deg, rgba(27, 19, 13, 0.84) 0%, rgba(27, 19, 13, 0.66) 50%, rgba(27, 19, 13, 0.25) 85%, rgba(27, 19, 13, 0.15) 100%);
+}
+.fq .fq-work-title { font-weight: 200; }
+.fq .fq-work-num { font-weight: 300; }
+
+@media (max-width: 820px) {
+  .fq .fq-work::after { background: rgba(27, 19, 13, 0.72); }
+}
