@@ -282,7 +282,7 @@ export default function Home({ navigateTo }) {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <span className="fq-wordmark-name">{HOME_CONTENT.quiet.wordmarkName}</span>
+            <img className="fq-wordmark-img" src="/images/brand/florencia-nunez-wordmark-white.webp" alt={HOME_CONTENT.quiet.wordmarkName} width="1600" height="226" decoding="async" />
             <span className="fq-wordmark-sub">{HOME_CONTENT.quiet.wordmarkSub}</span>
           </a>
 
@@ -383,7 +383,7 @@ export default function Home({ navigateTo }) {
         {/* Intro band: warm brown, hairline name */}
         <section className="fq-band" aria-labelledby="fq-title">
           <div className="fq-band-inner">
-            <h2 id="fq-title" className="fq-band-title">{HOME_CONTENT.quiet.band.title}</h2>
+            <h2 id="fq-title" className="fq-band-title"><img className="fq-band-wordmark" src="/images/brand/florencia-nunez-wordmark-white.webp" alt={HOME_CONTENT.quiet.band.title} width="1600" height="226" loading="lazy" decoding="async" /></h2>
             <p className="fq-band-sub">{HOME_CONTENT.quiet.band.subtitle}</p>
             <p className="fq-band-intro">{HOME_CONTENT.quiet.band.intro}</p>
             <a
@@ -577,7 +577,7 @@ export default function Home({ navigateTo }) {
       <footer className="fq-footer">
         <div className="fq-footer-inner">
           <div>
-            <p className="fq-footer-name">{HOME_CONTENT.quiet.wordmarkName}</p>
+            <p className="fq-footer-name"><img className="fq-footer-wordmark" src="/images/brand/florencia-nunez-wordmark-white.webp" alt={HOME_CONTENT.quiet.wordmarkName} width="1600" height="226" loading="lazy" decoding="async" /></p>
             <p className="fq-footer-tag">{HOME_CONTENT.quiet.footer.tagline}</p>
           </div>
           <nav className="fq-footer-cols" aria-label="Footer">
