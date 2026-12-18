@@ -85,8 +85,11 @@ export function aerialFor(lotLL, { zoom = 20, padRatio = 0.35, maxTiles = 25 } =
     }
   }
   if (tiles.length > maxTiles && zoom > 17) return aerialFor(lotLL, { zoom: zoom - 1, padRatio, maxTiles });
+  const R = 6378137;
+  const mx = (px) => (px / scale) * 2 * Math.PI * R - Math.PI * R;
+  const my = (py) => Math.PI * R - (py / scale) * 2 * Math.PI * R;
   return {
-    zoom,
+    merc: { xmin: mx(x0), xmax: mx(x1), ymin: my(y1), ymax: my(y0) },
     tiles,
     width: side,
     height: side,
@@ -126,15 +129,38 @@ function bboxOf(ring, pad = 0) {
   return { xmin: Math.min(...xs) - pad, ymin: Math.min(...ys) - pad, xmax: Math.max(...xs) + pad, ymax: Math.max(...ys) + pad };
 }
 
+/** Broward County Property Appraiser map, through our server (exact folio). */
+async function fetchCountyGeometry(parcelId) {
+  const res = await fetch(`/api/site/parcel-geometry?parcel_id=${encodeURIComponent(parcelId)}`, { credentials: 'include', signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`County map ${res.status}`);
+  return res.json();
+}
+
+/** Builds the county aerial export URL for the area an aerialFor() view covers. */
+export function countyAerialUrl(exportUrl, merc, px = 1024) {
+  const isImage = /exportImage$/.test(exportUrl);
+  const params = new URLSearchParams({
+    bbox: `${merc.xmin},${merc.ymin},${merc.xmax},${merc.ymax}`,
+    bboxSR: '3857',
+    imageSR: '3857',
+    size: `${px},${px}`,
+    format: 'jpg',
+    f: 'image'
+  });
+  if (isImage) params.set('interpolation', 'RSP_BilinearInterpolation');
+  return `${exportUrl}?${params.toString()}`;
+}
+
 /**
  * Fetch the lot outline, its neighbours and the buildings around it.
  * Returns rings already projected to feet around the address point.
  */
-export async function fetchSiteGeometry({ lat, lng }) {
+export async function fetchSiteGeometry({ lat, lng, parcelId = null, county = null }) {
   if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
     throw new Error('This property has no map location yet.');
   }
-  const key = `site-geom-v3:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+  const folio = String(parcelId || '').replace(/\D/g, '');
+  const key = `site-geom-v4:${folio || ''}:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
   try {
     const cached = sessionStorage.getItem(key);
     if (cached) return JSON.parse(cached);
@@ -142,6 +168,57 @@ export async function fetchSiteGeometry({ lat, lng }) {
 
   const toFt = projector(Number(lat), Number(lng));
   const project = (ring) => cleanRing(ring.map(toFt));
+
+  // 0. Broward: the Property Appraiser's own map, by exact folio
+  const isBroward = !county || /broward/i.test(String(county));
+  if (folio.length === 12 && isBroward) {
+    try {
+      const c = await fetchCountyGeometry(folio);
+      if (c?.lot?.length >= 4) {
+        let buildings = (c.buildings || []).map(project).filter((r) => r.length >= 3);
+        let buildingsSource = 'Broward County Property Appraiser';
+        let buildingsError = null;
+        if (!c.buildings) {
+          try {
+            const feats = await arcgisQuery(STRUCTURE_SERVICE, boxQuery(bboxOf(c.lot, 0.00005)));
+            buildings = feats.map(outerRing).filter(Boolean).map(project).filter((r) => r.length >= 3);
+            buildingsSource = 'FEMA USA Structures';
+          } catch (e) { buildingsError = e.message; }
+        }
+        let streets = (c.streets || []).map((s2) => s2.ll.map(toFt));
+        let streetNames = [...new Set((c.streets || []).map((s2) => s2.name).filter(Boolean))];
+        let driveways = (c.driveways || []).map((d) => d.map(toFt));
+        if (!streets.length) {
+          try {
+            const st = await fetchStreets(bboxOf(c.lot, 0.0012));
+            streets = st.streets.map((w) => w.ll.map(toFt));
+            streetNames = [...new Set(st.streets.map((w) => w.name).filter(Boolean))];
+            if (!driveways.length) driveways = st.driveways.map((w) => w.ll.map(toFt));
+          } catch (e) { /* front falls back to the parcel map */ }
+        }
+        const result = {
+          lot: project(c.lot),
+          lotLL: c.lot,
+          origin: { lat: Number(lat), lng: Number(lng) },
+          neighbours: (c.neighbours || []).map(project).filter((r) => r.length >= 3),
+          buildings,
+          streets,
+          driveways,
+          streetNames,
+          addressPt: { x: 0, y: 0 },
+          countyAerial: c.aerial || null,
+          sources: { parcels: c.source, buildings: buildingsSource, streets: c.streets?.length ? c.source : 'OpenStreetMap', services: c.services },
+          fromCounty: true,
+          buildingsError,
+          fetchedAt: new Date().toISOString()
+        };
+        if (streets.length && !buildingsError) {
+          try { sessionStorage.setItem(key, JSON.stringify(result)); } catch (e) { /* ignore */ }
+        }
+        return result;
+      }
+    } catch (e) { /* fall back to the statewide maps below */ }
+  }
 
   // 1. The lot: parcel under the address point, else the nearest parcel within ~15 m
   let lotRing = null;
@@ -209,7 +286,8 @@ export async function fetchSiteGeometry({ lat, lng }) {
     driveways,
     streetNames,
     addressPt: { x: 0, y: 0 },
-    sources: { parcels: parcelService, buildings: STRUCTURE_SERVICE },
+    sources: { parcels: 'Florida Department of Revenue statewide parcel map', buildings: 'FEMA USA Structures', streets: 'OpenStreetMap' },
+    fromCounty: false,
     buildingsError,
     fetchedAt: new Date().toISOString()
   };

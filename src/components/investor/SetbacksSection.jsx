@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { resolveRules } from './setbackRules.js';
 import { computeSetbacks, unprojector } from './setbacksEngine.js';
-import { fetchSiteGeometry, aerialFor, IMAGERY_CREDIT } from './parcelGeometry.js';
+import { fetchSiteGeometry, aerialFor, countyAerialUrl, IMAGERY_CREDIT } from './parcelGeometry.js';
 
 /*
  * Setbacks & buildable area (top of Site & zoning).
@@ -81,9 +81,11 @@ function LotDrawing({ r, labels = true }) {
         <rect x={X(env.rMin)} y={Y(env.vMax)} width={(env.rMax - env.rMin) * s} height={r.room.behindDepth * s} fill="url(#sbk-hatch)" />
       )}
       <clipPath id="sbk-lotclip"><path d={path(d.lot)} /></clipPath>
-      {(d.driveways || []).map((line, i) => (
+      {(d.driveways || []).map((line, i) => (line.length > 3 && Math.hypot(line[0].r - line[line.length - 1].r, line[0].v - line[line.length - 1].v) < 1 ? (
+        <path key={`dw${i}`} clipPath="url(#sbk-lotclip)" d={path(line)} fill="#CFC6BA" />
+      ) : (
         <polyline key={`dw${i}`} clipPath="url(#sbk-lotclip)" points={line.map((p) => `${X(p.r).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke="#CFC6BA" strokeWidth={Math.max(6, 10 * s)} strokeLinejoin="round" strokeLinecap="round" />
-      ))}
+      )))}
       {d.accessory.map((a, i) => <path key={i} d={path(a)} fill="#8C7F76" fillOpacity=".55" />)}
       {d.house && <path d={path(d.house)} fill={C.brown} />}
       {hr && (
@@ -128,7 +130,9 @@ function AerialDrawing({ geom, r }) {
     if (view && next >= Math.ceil(view.tiles.length / 2) && zoom > 18) { setZoom((z) => z - 1); return 0; }
     return next;
   });
-  const failed = zoom <= 18 && view && errors >= view.tiles.length;
+  const [countyFailed, setCountyFailed] = useState(false);
+  const countyUrl = geom?.countyAerial?.exportUrl && view?.merc && !countyFailed ? countyAerialUrl(geom.countyAerial.exportUrl, view.merc) : null;
+  const failed = !countyUrl && zoom <= 18 && view && errors >= view.tiles.length;
   if (!view) return null;
   const unproj = unprojector(geom.origin.lat, geom.origin.lng);
   const toPx = (ptFt) => view.place(unproj(ptFt));
@@ -152,6 +156,9 @@ function AerialDrawing({ geom, r }) {
           {view.tiles.map((t) => (
             <image key={t.key} href={t.url} x={t.x} y={t.y} width="256" height="256" preserveAspectRatio="none" onError={onTileError} />
           ))}
+          {countyUrl && (
+            <image href={countyUrl} x="0" y="0" width={view.width} height={view.height} preserveAspectRatio="none" onError={() => setCountyFailed(true)} />
+          )}
           {envPts && <polygon points={poly(envPts)} fill={C.blue} fillOpacity=".22" stroke="#DCEAF3" strokeDasharray="7 5" strokeWidth="1.6" />}
           {buildingsOnLot.map((b, i) => <polygon key={i} points={poly(b)} fill="none" stroke="#F2C9CF" strokeWidth="1.2" strokeOpacity=".9" />)}
           <polygon points={lotPts} fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
@@ -163,7 +170,7 @@ function AerialDrawing({ geom, r }) {
           <span style={{ display: 'inline-block', width: '12px', height: '0', borderTop: '2px dashed #5E7F99', verticalAlign: '3px' }} /> Where you can build &nbsp;
           <span style={{ display: 'inline-block', width: '12px', height: '0', borderTop: '2px solid #C98A93', verticalAlign: '3px' }} /> Building outlines
         </span>
-        <span style={{ color: C.muted }}>{IMAGERY_CREDIT}</span>
+        <span style={{ color: C.muted }}>{countyUrl ? (geom.countyAerial.credit || 'Aerial \u00a9 Broward County Property Appraiser') : IMAGERY_CREDIT}</span>
       </div>
     </div>
   );
@@ -204,7 +211,7 @@ export default function SetbacksSection({
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) { setState('error'); setError('This property has no map location yet.'); return undefined; }
     let alive = true;
     setState('loading');
-    fetchSiteGeometry({ lat, lng })
+    fetchSiteGeometry({ lat, lng, parcelId: property?.parcel_id || null, county: property?.county || property?.parcel_county || null })
       .then((g) => { if (alive) { setGeom(g); setState('ready'); } })
       .catch((e) => { if (alive) { setError(e.message || 'The map services didn\u2019t answer.'); setState('error'); } });
     return () => { alive = false; };
@@ -343,10 +350,10 @@ export default function SetbacksSection({
                 <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.brown, verticalAlign: '-1px' }} /> House today</span>
                 <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.blue, border: `1px dashed ${C.blueLine}`, verticalAlign: '-1px' }} /> Where you can build</span>
                 {r.accessoryCount > 0 && <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.muted, verticalAlign: '-1px' }} /> Other structures</span>}
-                {(r.drawing.driveways || []).length > 0 && <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: '#CFC6BA', verticalAlign: '-1px' }} /> Driveway (street map)</span>}
+                {(r.drawing.driveways || []).length > 0 && <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: '#CFC6BA', verticalAlign: '-1px' }} /> Driveway</span>}
               </div>}
               <p style={{ margin: '10px 0 0', fontSize: '12px', color: C.muted, lineHeight: 1.5 }}>
-                Front read from the {r.frontFrom || 'parcel map'}{geom?.streetNames?.length ? ` (${geom.streetNames.slice(0, 2).join(', ')})` : ''}.
+                Front read from the {geom?.fromCounty && r.frontFrom !== 'you' ? `county ${r.frontFrom || 'parcel map'}` : (r.frontFrom || 'parcel map')}{geom?.streetNames?.length ? ` (${geom.streetNames.slice(0, 2).join(', ')})` : ''}.
                 {view === 'plan' && !(r.drawing.driveways || []).length ? ' Driveways show in the Aerial view.' : ''}
               </p>
               <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', marginTop: '16px' }}>
@@ -413,7 +420,9 @@ export default function SetbacksSection({
 
           <p style={{ fontSize: '11.5px', color: C.muted, margin: '18px 0 0', lineHeight: 1.6 }}>
             {rules?.covered ? `Rules: ${rules.codeName} ${rules.section}, ${rules.code} table, checked ${new Date(`${rules.checked}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. ` : ''}
-            Lot lines: Florida Department of Revenue statewide parcel map. House outline: FEMA USA Structures footprints (traced from imagery, ±2 ft).
+            {geom?.fromCounty
+              ? `Lot lines and streets: Broward County Property Appraiser map (folio ${property?.parcel_id}). Building outlines: ${geom.sources?.buildings || 'FEMA USA Structures'}${geom.sources?.buildings === 'FEMA USA Structures' ? ' (traced from imagery, ±2 ft)' : ''}. `
+              : 'Lot lines: Florida Department of Revenue statewide parcel map. House outline: FEMA USA Structures footprints (traced from imagery, ±2 ft). '}
             Estimates for analysis only: confirm with a survey and the city zoning desk before you count on the space.
           </p>
         </div>
