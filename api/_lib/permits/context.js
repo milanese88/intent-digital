@@ -3,7 +3,7 @@
  * the live city lookup (when the city is connected) plus any permit report
  * uploaded for it. Used by the permit-lookup API and by due diligence.
  */
-import { lookupPermits, normalizeCity } from './index.js';
+import { lookupPermits, normalizeCity, PERMIT_SOURCES } from './index.js';
 import { normalizePermits, summarizePermits, permitRisk, fromTableRows } from '../../../src/components/investor/permitEngine.js';
 
 /** City that issues permits for this parcel: county jurisdiction table first, then the address. */
@@ -48,10 +48,13 @@ export async function buildPermitContext({ sql, property, ownerEmail, refresh = 
   try {
     lookup = await lookupPermits({ city, folio: property?.parcel_id, refresh, timeoutMs });
   } catch (e) {
-    lookupError = e?.message || 'The city permit portal did not answer.';
+    const cause = e?.cause?.code || e?.cause?.message || '';
+    lookupError = [e?.name === 'TimeoutError' ? 'timed out' : e?.message, cause].filter(Boolean).join(': ') || 'The city permit portal did not answer.';
     console.warn('[permits] lookup failed', normalizeCity(city), lookupError);
   }
   const reportRows = ownerEmail && property?.id ? await loadReportRows(sql, ownerEmail, property.id) : [];
+  // A connected city whose portal failed keeps its name and search link.
+  const known = PERMIT_SOURCES[normalizeCity(city)] || null;
   const report = reportRows.length
     ? { permits: fromTableRows(reportRows), uploadedAt: reportRows.reduce((a, r) => (String(r.created_at) > a ? String(r.created_at) : a), '') }
     : null;
@@ -68,8 +71,9 @@ export async function buildPermitContext({ sql, property, ownerEmail, refresh = 
     city,
     cityFrom: from,
     connected: Boolean(lookup?.connected),
-    sourceName: lookup?.sourceName || null,
-    searchUrl: lookup?.searchUrl || null,
+    supported: Boolean(known),
+    sourceName: lookup?.sourceName || known?.name || null,
+    searchUrl: lookup?.searchUrl || known?.searchUrl || null,
     checkedAt: lookup?.checkedAt || null,
     codeCasesChecked: Boolean(lookup?.codeCasesChecked),
     partial: Boolean(lookup?.partial),

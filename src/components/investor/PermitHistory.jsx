@@ -19,11 +19,11 @@ const CSS = `
 .ph-title { font-family: ${F} !important; font-size: 24px !important; font-weight: 200 !important; text-transform: uppercase; letter-spacing: .03em; color: ${C.ink} !important; margin: 0 !important; line-height: 1.2; }
 .ph-sub { font-size: 12.5px !important; color: ${C.muted} !important; margin: 7px 0 0 !important; font-weight: 300; line-height: 1.5; }
 .ph-cap { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: ${C.cap}; }
-.ph .ph-link { background: none !important; border: none !important; border-bottom: 1px solid currentColor !important; border-radius: 0 !important; padding: 0 0 2px !important; min-height: 0 !important; font-family: ${F} !important; font-size: 10.5px !important; font-weight: 400 !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: ${C.ink} !important; cursor: pointer; text-decoration: none !important; white-space: nowrap; display: inline-block; line-height: 1.4; }
-.ph .ph-link:disabled { opacity: .45; cursor: default; }
-.ph .ph-btn { background: ${C.burgundy} !important; color: ${C.onDark} !important; border: none !important; border-radius: 0 !important; height: 40px; padding: 0 20px !important; font-family: ${F} !important; font-size: 10.5px !important; font-weight: 400 !important; letter-spacing: .16em !important; text-transform: uppercase !important; cursor: pointer; }
-.ph .ph-btn:hover { background: ${C.ink} !important; }
-.ph .ph-btn:disabled { opacity: .5; cursor: default; }
+:is(#portal-root, .ph-root) .ph .ph-link.ph-link { background: none !important; border: none !important; border-bottom: 1px solid currentColor !important; border-radius: 0 !important; padding: 0 0 2px !important; min-height: 0 !important; font-family: ${F} !important; font-size: 10.5px !important; font-weight: 400 !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: ${C.ink} !important; cursor: pointer; text-decoration: none !important; white-space: nowrap; display: inline-block; line-height: 1.4; }
+:is(#portal-root, .ph-root) .ph .ph-link.ph-link:disabled { opacity: .45; cursor: default; }
+:is(#portal-root, .ph-root) .ph .ph-btn.ph-btn { background: ${C.burgundy} !important; color: ${C.onDark} !important; border: none !important; border-radius: 0 !important; height: 40px; padding: 0 20px !important; font-family: ${F} !important; font-size: 10.5px !important; font-weight: 400 !important; letter-spacing: .16em !important; text-transform: uppercase !important; cursor: pointer; }
+:is(#portal-root, .ph-root) .ph .ph-btn.ph-btn:hover { background: ${C.ink} !important; }
+:is(#portal-root, .ph-root) .ph .ph-btn.ph-btn:disabled { opacity: .5; cursor: default; }
 .ph-kpis { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 24px; border-top: 1px solid ${C.line}; border-bottom: 1px solid ${C.line}; }
 .ph-kpis > div { padding: 16px 16px 16px 0; }
 .ph-kpis > div + div { border-left: 1px solid ${C.soft}; padding-left: 16px; }
@@ -167,7 +167,7 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
     ['Last permit', s.last ? monthYear(s.last.date) : '—', `${s.count} on record`]
   ] : [];
 
-  const notConnected = data && !data.connected;
+  const notConnected = data && !data.connected && !data.supported && !data.lookupError;
   const uploadPanel = (
     <div className="ph-up">
       <div className="ph-cap">{data?.report ? 'Replace the permit report' : 'Add the permit report'}</div>
@@ -195,7 +195,7 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
         </div>
         <div style={{ display: 'flex', gap: '22px', paddingTop: '6px', flexWrap: 'wrap' }}>
           {data?.connected && <button type="button" className="ph-link" disabled={state === 'loading'} onClick={() => load(true)}>Refresh</button>}
-          {data?.searchUrl && <a className="ph-link" href={data.searchUrl} target="_blank" rel="noopener noreferrer">Open in {data.connected ? data.sourceName : 'city portal'}</a>}
+          {data?.searchUrl && <a className="ph-link" href={data.searchUrl} target="_blank" rel="noopener noreferrer">Open in {data.sourceName || 'city portal'}</a>}
           {data && !showUpload && (data.connected || s) && <button type="button" className="ph-link" onClick={() => setShowUpload(true)}>{data.report ? 'Replace report' : 'Upload report'}</button>}
         </div>
       </div>
@@ -203,7 +203,16 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
       {state === 'loading' && !data && <div className="ph-muted" style={{ marginTop: '22px' }}>Checking the city&rsquo;s permit records. This can take a few seconds.</div>}
 
       {data?.lookupError && (
-        <div className="ph-flag"><i style={{ background: C.bad }} /><span>The {data.city || 'city'} permit portal didn&rsquo;t answer just now. Try Refresh in a minute, search it directly, or upload the permit report.</span></div>
+        <div className="ph-up" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
+          <div style={{ maxWidth: '64ch' }}>
+            <div className="ph-muted">{data.sourceName || `The ${data.city || 'city'} permit portal`} didn&rsquo;t answer this time. Try Refresh in a minute, open it directly{property?.parcel_id ? ` and search parcel ${property.parcel_id}` : ''}, or upload the permit report.</div>
+            <div className="ph-small" style={{ marginTop: '6px' }}>Details: {data.lookupError}</div>
+          </div>
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+            <button type="button" className="ph-link" disabled={state === 'loading'} onClick={() => load(true)}>{state === 'loading' ? 'Checking\u2026' : 'Refresh'}</button>
+            {!showUpload && <button type="button" className="ph-btn" onClick={() => setShowUpload(true)}>Upload permit report</button>}
+          </div>
+        </div>
       )}
       {state === 'error' && <div className="ph-err">{error}</div>}
 
