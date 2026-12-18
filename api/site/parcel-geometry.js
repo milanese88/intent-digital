@@ -76,10 +76,28 @@ async function discover() {
   return value;
 }
 
+// County data is NAD83 State Plane; aerial maps and FEMA outlines are WGS84. Without a datum
+// shift the county lot lines land about 1 m (3 ft) off everything else, so ask for one
+// (NAD_1983_To_WGS_1984_5) and fall back to a plain request if the server refuses it.
+const DATUM_SHIFT = '1515';
+let datumShiftOk = true;
+
 async function query(serviceName, layerId, params) {
-  const url = new URL(`${BCPA}/${serviceName}/MapServer/${layerId}/query`);
-  Object.entries({ f: 'json', outSR: '4326', returnGeometry: 'true', outFields: '*', ...params }).forEach(([k, v]) => url.searchParams.set(k, v));
-  const data = await getJson(url.toString());
+  const build = (withShift) => {
+    const url = new URL(`${BCPA}/${serviceName}/MapServer/${layerId}/query`);
+    Object.entries({ f: 'json', outSR: '4326', returnGeometry: 'true', outFields: '*', ...params }).forEach(([k, v]) => url.searchParams.set(k, v));
+    if (withShift) url.searchParams.set('datumTransformation', DATUM_SHIFT);
+    return url.toString();
+  };
+  if (datumShiftOk) {
+    try {
+      const data = await getJson(build(true));
+      return data.features || [];
+    } catch (e) {
+      datumShiftOk = false; // server doesn't support it: stop asking
+    }
+  }
+  const data = await getJson(build(false));
   return data.features || [];
 }
 

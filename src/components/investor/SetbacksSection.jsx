@@ -240,7 +240,7 @@ export default function SetbacksSection({
   const spec = [
     municipality,
     zoningCode && `${zoningCode}${rules?.covered ? ` ${rules.name.toLowerCase()}` : ''}`,
-    subdivision && subdivision.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
+    subdivision && String(subdivision).toLowerCase() !== String(municipality || '').toLowerCase() && subdivision.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
     r.lotSqft && `Lot ${sf(r.lotSqft)}${r.lotWidth ? ` (${r.lotWidth} × ${r.lotDepth} ft)` : ''}`,
     r.hasGeometry && (r.corner ? 'Corner lot' : 'Interior lot'),
     r.hasGeometry && (r.waterfront ? 'Backs onto water' : 'Not on the water')
@@ -264,7 +264,7 @@ export default function SetbacksSection({
       {!rules?.covered && (
         <p style={{ margin: '16px 0 0', padding: '12px 14px', background: C.cream, fontSize: '13.5px', fontWeight: 300, color: C.text, lineHeight: 1.6 }}>
           {!zoningCode
-            ? 'Zoning for this parcel hasn\u2019t loaded yet. Once it does, the setbacks fill in here.'
+            ? `${municipality ? `${municipality} doesn\u2019t publish its zoning as an online map we can read, so` : 'For this parcel'} the zoning code can\u2019t load on its own. Type it in the Zoning card below (from the city\u2019s zoning map) and the setbacks fill in here.`
             : `${zoningCode}${municipality ? ` in ${municipality}` : ''} isn\u2019t in the setbacks library yet. The lot and house measurements below still work; check the required setbacks in the city code.`}
         </p>
       )}

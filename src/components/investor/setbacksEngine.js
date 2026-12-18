@@ -271,6 +271,13 @@ export function computeSetbacks({
     if (sv[k] !== '' && sv[k] != null && !Number.isNaN(Number(sv[k]))) measured[k] = Number(sv[k]);
   });
   out.measured = measured;
+  const tight = out.hasGeometry && !Object.values(sv).some((v) => v !== '' && v != null)
+    ? ['front', 'rear', 'left', 'right'].filter((k) => measured[k] != null && measured[k] < 2)
+    : [];
+  if (tight.length) {
+    const names = tight.map((k) => (k === 'left' || k === 'right' ? `${k} side` : k)).join(' and ');
+    out.warnings.push(`The map puts the house under 2 ft from the ${names} lot line. The house outline is traced from aerial photos (roof edge, eaves included) and can sit 2\u20133 ft off the county lot lines, so treat that side as unknown until you check the survey.`);
+  }
   out.measuredFrom = Object.values(sv).some((v) => v !== '' && v != null) ? 'survey' : (out.hasGeometry ? 'map' : null);
 
   // ---- Requirements
