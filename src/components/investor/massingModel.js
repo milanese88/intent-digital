@@ -125,19 +125,26 @@ export function massingModel({ r, geom, rules, plannedAddSqft = 0, stories = 1, 
   // second-story check: height and side yards at that height
   let secondCheck = null;
   if (house) {
-    const H = STORY * 2 + house.roofRise;
+    // a second story with the same roof; if that tops the height limit, try a lower-pitch roof
+    let rise = house.roofRise;
+    let lowRoof = false;
+    if (STORY * 2 + rise > maxH && maxH - STORY * 2 >= 2) { rise = maxH - STORY * 2; lowRoof = true; }
+    const H = STORY * 2 + rise;
+    const storiesOk = !(Number(rules?.maxStories) && Number(rules.maxStories) < 2);
     const needSide = (Number(rules?.side) || 5) + (thr ? Math.max(0, H - thr) * extra : 0);
     const m = r.measured || {};
     const sides = [m.left, m.right].filter((x) => Number.isFinite(x));
     const tightest = sides.length ? Math.min(...sides) : null;
     const heightOk = H <= maxH;
     const sideOk = tightest == null ? true : tightest >= needSide - 0.5;
-    const fits = heightOk && sideOk;
-    const parts = [`About ${Math.round(H)} ft tall of ${maxH} ft allowed.`];
-    if (thr && extra) parts.push(`At that height each side needs ${Math.round(needSide * 10) / 10} ft (${rules.side ?? 5} ft plus ${extra} ft per foot above ${thr} ft).`);
+    const fits = heightOk && sideOk && storiesOk;
+    const frac = extra === 0.5 ? '½' : Math.abs(extra - 1 / 3) < 1e-6 ? '⅓' : String(Math.round(extra * 100) / 100);
+    const parts = [`About ${Math.round(H)} ft tall of ${maxH} ft allowed${lowRoof ? ', with a lower-pitch roof' : ''}.`];
+    if (thr && extra) parts.push(`At that height each side needs ${Math.round(needSide * 10) / 10} ft (${rules.side ?? 5} ft plus ${frac} ft per foot above ${thr} ft).`);
     if (tightest != null) parts.push(sideOk ? `The house has ${Math.round(tightest * 10) / 10} ft on its tightest side.` : `The house has only ${Math.round(tightest * 10) / 10} ft on its tightest side, so the upper floor would need to step in about ${Math.ceil(needSide - tightest)} ft.`);
     secondCheck = { fits, height: H, needSide, tightest, text: parts.join(' ') };
     if (house.upper) house.upper.fits = fits;
+    if (second && lowRoof) house.roofRise = rise;
   }
 
   // planned addition, behind the house inside the envelope

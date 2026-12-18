@@ -373,7 +373,7 @@ export default function SetbacksSection({
           {state === 'ready' && r.drawing && view === 'aerial' && <AerialDrawing geom={geom} r={r} />}
           {state === 'ready' && r.drawing && view === '3d' && (
             <Suspense fallback={<p style={{ fontSize: '13.5px', fontWeight: 300, color: C.muted }}>Loading the 3D view…</p>}>
-              <Massing3D r={r} geom={geom} rules={rules?.covered ? rules : null} plannedAddSqft={plannedAddSqft} address={property?.address} />
+              <Massing3D r={r} geom={geom} rules={rules?.covered ? (r.effectiveRules || rules) : null} plannedAddSqft={plannedAddSqft} address={property?.address} />
             </Suspense>
           )}
           {state === 'ready' && r.drawing && (

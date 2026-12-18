@@ -100,3 +100,20 @@ test('two streets on adjacent sides make a corner lot, shorter street side is th
   assert.equal(r.lotWidth, 70);
   assert.ok(Math.abs(r.measured.front - 27) < 0.5);
 });
+
+test('Oakland Park R-1: 7.5 ft sides on wide lots, 5 ft under 60 ft, no FAR but 2 stories over 40%', () => {
+  const op = resolveRules({ municipality: 'OAKLAND PARK', zoningCode: 'R1' });
+  assert.equal(op.covered, true);
+  assert.equal(op.maxHeight, 27);
+  const r = computeSetbacks({ lot, buildings: [house], neighbours: [leftN, rightN, rearN], addressPt, rules: op, livingSqft: 1509 });
+  assert.equal(r.required.left, 7.5);
+  assert.equal(r.required.front, 25);
+  assert.equal(r.required.rear, 15);
+  assert.equal(r.floorRoomSqft, Math.round(0.8 * r.lotSqft - 1509));
+  const lotN = rect(0, 55, 0, 100);
+  const houseN = rect(6, 46, 27, 63);
+  const n = computeSetbacks({ lot: lotN, buildings: [houseN], neighbours: [], addressPt: rot({ r: 27, v: 3 }), rules: op, livingSqft: 1400 });
+  assert.equal(n.required.left, 5);
+  assert.ok(Math.abs(n.effectiveRules.sideExtraPerFootAbove - 1 / 3) < 1e-9);
+  assert.ok(n.rows.find((x) => x.key === 'left').note.includes('⅓'));
+});

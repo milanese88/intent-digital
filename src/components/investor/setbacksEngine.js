@@ -13,7 +13,7 @@
  * their bounding rectangle in that frame; irregular lots are flagged.
  * Pure functions, no network. Estimates for analysis only.
  */
-import { bandFor } from './setbackRules.js';
+import { bandFor, rulesForLot, ftFraction } from './setbackRules.js';
 
 const FT_PER_M = 3.28084;
 
@@ -283,10 +283,14 @@ export function computeSetbacks({
   // ---- Requirements
   if (rules && rules.covered) {
     const width = out.lotWidth || null;
-    const cornerYard = width ? Math.min(rules.cornerMax, rules.cornerPctOfWidth * width) : rules.cornerMax;
+    rules = rulesForLot(rules, width);
+    out.effectiveRules = rules;
+    const cornerYard = width && rules.cornerPctOfWidth ? Math.min(rules.cornerMax, rules.cornerPctOfWidth * width) : rules.cornerMax;
+    const cornerNote = rules.cornerPctOfWidth ? `${Math.round(rules.cornerPctOfWidth * 100)}% of lot width, no more than ${rules.cornerMax} ft` : `${rules.cornerMax} ft on the street side`;
+    const sideNote = `${rules.side} ft up to ${rules.sideHeightThreshold} ft tall, +${ftFraction(rules.sideExtraPerFootAbove)} ft per foot above${rules.narrowApplied ? ` (lot under ${rules.narrowApplied} ft wide)` : ''}`;
     const sideFor = (which) => {
-      if (out.corner && cornerSide === which) return { ft: Math.round(cornerYard * 10) / 10, label: 'Corner side', note: `${Math.round(rules.cornerPctOfWidth * 100)}% of lot width, no more than ${rules.cornerMax} ft` };
-      return { ft: rules.side, label: which === 'left' ? 'Side (left)' : 'Side (right)', note: `${rules.side} ft up to ${rules.sideHeightThreshold} ft tall, +${rules.sideExtraPerFootAbove} ft per foot above` };
+      if (out.corner && cornerSide === which) return { ft: Math.round(cornerYard * 10) / 10, label: 'Corner side', note: cornerNote };
+      return { ft: rules.side, label: which === 'left' ? 'Side (left)' : 'Side (right)', note: sideNote };
     };
     const left = sideFor('left');
     const right = sideFor('right');
@@ -298,7 +302,9 @@ export function computeSetbacks({
     };
     const band = bandFor(rules, lotSqft);
     const coverageCap = band && lotSqft ? band.coverage * lotSqft : null;
-    const farCap = band && lotSqft ? band.far * lotSqft : null;
+    // No FAR in the code (Oakland Park): floor area is capped by stories over the coverage limit.
+    const farRatio = band ? (band.far != null ? band.far : rules.maxStories ? band.coverage * rules.maxStories : null) : null;
+    const farCap = farRatio != null && lotSqft ? farRatio * lotSqft : null;
     out.required = req;
     out.band = band;
 
@@ -310,11 +316,11 @@ export function computeSetbacks({
       return { status: 'room', margin: m };
     };
     out.rows = [
-      { key: 'front', label: 'Front', need: req.front, have: measured.front, ...status(measured.front, req.front), note: rules.frontSource ? `${rules.section}, ${rules.frontSource}` : `${rules.section}` },
+      { key: 'front', label: 'Front', need: req.front, have: measured.front, ...status(measured.front, req.front), note: rules.frontSource ? `${rules.section}, ${rules.frontSource}` : rules.frontNote ? `${rules.section}, ${rules.frontNote}` : `${rules.section}` },
       { key: 'left', label: left.label, need: req.left, have: measured.left, ...status(measured.left, req.left), note: left.note },
       { key: 'right', label: right.label, need: req.right, have: measured.right, ...status(measured.right, req.right), note: right.note },
       { key: 'rear', label: waterfront ? 'Rear (on the water)' : 'Rear', need: req.rear, have: measured.rear, ...status(measured.rear, req.rear), note: waterfront ? `${rules.rearWaterway} ft when the lot backs onto a waterway` : `${rules.rearWaterway} ft if the lot backs onto a waterway` },
-      { key: 'height', label: 'Height', need: rules.maxHeight, have: null, status: 'info', margin: null, note: `Max ${rules.maxHeight} ft` },
+      { key: 'height', label: 'Height', need: rules.maxHeight, have: null, status: 'info', margin: null, note: `Max ${rules.maxHeight} ft${rules.maxStories ? `, ${rules.maxStories} stories` : ''}` },
       {
         key: 'coverage', label: 'Lot coverage',
         need: coverageCap, have: out.totalFootprintSqft,
@@ -327,7 +333,7 @@ export function computeSetbacks({
         need: farCap, have: Number(livingSqft) || null,
         status: farCap == null || !livingSqft ? 'unknown' : livingSqft > farCap ? 'short' : 'room',
         margin: farCap != null && livingSqft ? farCap - livingSqft : null,
-        pct: band?.far, note: 'Counts every floor'
+        pct: farRatio, note: band?.far == null && rules.maxStories ? `No FAR limit; ${rules.maxStories} stories over ${Math.round(band.coverage * 100)}% coverage` : 'Counts every floor'
       }
     ];
 
@@ -384,7 +390,7 @@ export function computeSetbacks({
     }
 
     if (rules.notes) out.warnings.push(...rules.notes);
-    out.warnings.push(`Side yards grow ${rules.sideExtraPerFootAbove} ft for every foot above ${rules.sideHeightThreshold} ft, so a second story may need to step in.`);
+    out.warnings.push(`Side yards grow ${ftFraction(rules.sideExtraPerFootAbove)} ft for every foot above ${rules.sideHeightThreshold} ft, so a second story may need to step in.`);
     if (out.rows.some((r) => r.status === 'short' && ['front', 'left', 'right', 'rear'].includes(r.key))) {
       out.warnings.push('The house sits closer than today\u2019s rule on at least one side. It may be legally nonconforming: fine to keep, but additions usually must meet the current setbacks.');
     }
