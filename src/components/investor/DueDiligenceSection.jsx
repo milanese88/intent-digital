@@ -1,4 +1,5 @@
 import PermitHistory from './PermitHistory.jsx';
+import LienChecklist from './LienChecklist.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadThemeFont } from '../../utils/themeFonts.js';
 
@@ -900,6 +901,7 @@ export default function DueDiligenceSection({ property, isActive = true, showToa
       {/* 4. PERMIT HISTORY (live city records + uploaded report)           */}
       {/* ================================================================= */}
       <PermitHistory property={property} isActive={isActive} showToast={showToast} />
+      <LienChecklist property={property} isActive={isActive} showToast={showToast} onSaved={() => fetchDueDiligence({ force: false })} />
 
       {/* ================================================================= */}
       {/* 5. "WHERE EACH CHECK COMES FROM" TABLE                            */}

@@ -11,6 +11,7 @@ import {
 } from '../../src/config/developerCosts.js';
 import { normalizeAddress } from '../../src/utils/addressNorm.js';
 import { buildPermitContext, permitChecks } from '../_lib/permits/context.js';
+import { applyLienChecklist } from '../../src/components/investor/lienChecks.js';
 
 export const FEMA_NFHL_PRIMARY_URL =
   'https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer';
@@ -766,7 +767,7 @@ export default async function handler(req, res) {
 
     // 1. Verify ownership of saved property
     const propRows = await sql`
-      SELECT id, owner_email, address, city, zip, county, parcel_county, parcel_id, lat, lng, year_built
+      SELECT id, owner_email, address, city, zip, county, parcel_county, parcel_id, lat, lng, year_built, before_offer_checklist
       FROM investor_properties
       WHERE id = ${propertyId}
         AND lower(owner_email) = ${cleanEmail}
@@ -777,6 +778,12 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Saved property not found.' });
     }
     const property = propRows[0];
+    // The liens check comes from the buyer's checklist and is applied on every read.
+    const lienChecks = parseJsonbObject(property.before_offer_checklist).lien_checks || {};
+    const withLiens = (payload) => applyLienChecklist(payload, lienChecks, {
+      county: property.parcel_county || property.county,
+      computeScore: computeDueDiligenceScore
+    });
 
     // 2. Return latest cached run from due_diligence_runs unless "Run again" was requested
     if (!forceRefresh) {
@@ -792,13 +799,13 @@ export default async function handler(req, res) {
         if (cachedRows.length > 0) {
           const parsed = parseJsonbObject(cachedRows[0].result);
           if (parsed && Array.isArray(parsed.checks)) {
-            return res.status(200).json({
+            return res.status(200).json(withLiens({
               ran_at: parsed.ran_at || new Date(cachedRows[0].created_at).toISOString(),
               score: parsed.score ?? null,
               level: parsed.level || scoreToRiskLevel(parsed.score),
               alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
               checks: parsed.checks
-            });
+            }));
           }
         }
       } catch (cacheReadErr) {
@@ -835,7 +842,7 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json(resultPayload);
+    return res.status(200).json(withLiens(resultPayload));
   } catch (err) {
     return sendSafeApiError(
       res,
