@@ -119,8 +119,16 @@ function LotDrawing({ r, labels = true }) {
 }
 
 function AerialDrawing({ geom, r }) {
-  const view = useMemo(() => (geom?.lotLL ? aerialFor(geom.lotLL) : null), [geom]);
-  const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(20);
+  const view = useMemo(() => (geom?.lotLL ? aerialFor(geom.lotLL, { zoom }) : null), [geom, zoom]);
+  const [errors, setErrors] = useState(0);
+  // If the sharpest tiles aren't there, step down one zoom level (once per level)
+  const onTileError = () => setErrors((n) => {
+    const next = n + 1;
+    if (view && next >= Math.ceil(view.tiles.length / 2) && zoom > 18) { setZoom((z) => z - 1); return 0; }
+    return next;
+  });
+  const failed = zoom <= 18 && view && errors >= view.tiles.length;
   if (!view) return null;
   const unproj = unprojector(geom.origin.lat, geom.origin.lng);
   const toPx = (ptFt) => view.place(unproj(ptFt));
@@ -141,7 +149,9 @@ function AerialDrawing({ geom, r }) {
         <p style={{ fontSize: '13px', fontWeight: 300, color: C.text }}>The aerial image didn&rsquo;t load. The plan view still shows the measurements.</p>
       ) : (
         <svg viewBox={`0 0 ${view.width} ${view.height}`} width="100%" style={{ display: 'block', background: '#2A1E18' }} role="img" aria-label="Aerial photo of the lot with the lot lines and where you can build">
-          <image href={view.url} x="0" y="0" width={view.width} height={view.height} preserveAspectRatio="none" onError={() => setFailed(true)} />
+          {view.tiles.map((t) => (
+            <image key={t.key} href={t.url} x={t.x} y={t.y} width="256" height="256" preserveAspectRatio="none" onError={onTileError} />
+          ))}
           {envPts && <polygon points={poly(envPts)} fill={C.blue} fillOpacity=".22" stroke="#DCEAF3" strokeDasharray="7 5" strokeWidth="1.6" />}
           {buildingsOnLot.map((b, i) => <polygon key={i} points={poly(b)} fill="none" stroke="#F2C9CF" strokeWidth="1.2" strokeOpacity=".9" />)}
           <polygon points={lotPts} fill="none" stroke="#FFFFFF" strokeWidth="2.2" />

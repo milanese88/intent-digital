@@ -15,8 +15,13 @@ export const PARCEL_SERVICES = [
   'https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/Florida_Statewide_Cadastral/FeatureServer/0'
 ];
 export const STRUCTURE_SERVICE = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0';
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-export const IMAGERY_EXPORT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export';
+// Public OpenStreetMap query servers, tried in order (the main one is often busy)
+export const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'
+];
+export const IMAGERY_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile';
 export const IMAGERY_CREDIT = 'Imagery \u00a9 Esri, Maxar, Earthstar Geographics';
 
 /**
@@ -29,14 +34,17 @@ async function fetchStreets(box, timeoutMs = 12000) {
     way["highway"~"^(residential|tertiary|secondary|primary|trunk|unclassified|living_street|road)$"](${bb});
     way["highway"="service"]["service"="driveway"](${bb});
   );out geom;`;
-  const res = await fetch(OVERPASS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(q)}`,
-    signal: AbortSignal.timeout(timeoutMs)
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  let data = null;
+  let lastErr = null;
+  for (const base of OVERPASS_URLS) {
+    try {
+      const res = await fetch(`${base}?data=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+      break;
+    } catch (e) { lastErr = e; }
+  }
+  if (!data) throw lastErr || new Error('Street map unavailable');
   const ways = (data.elements || []).filter((e) => Array.isArray(e.geometry) && e.geometry.length > 1);
   const toLL = (w) => w.geometry.map((g) => [g.lon, g.lat]);
   return {
@@ -51,20 +59,39 @@ export function toMercator([lng, lat]) {
   return { x: (lng * Math.PI / 180) * R, y: Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2)) * R };
 }
 
-/** Aerial image of the lot area plus a function placing [lng, lat] on it in pixels. */
-export function aerialFor(lotLL, { width = 880, padRatio = 0.35 } = {}) {
-  const pts = lotLL.map(toMercator);
-  let xmin = Math.min(...pts.map((p) => p.x)); let xmax = Math.max(...pts.map((p) => p.x));
-  let ymin = Math.min(...pts.map((p) => p.y)); let ymax = Math.max(...pts.map((p) => p.y));
-  const pad = Math.max(xmax - xmin, ymax - ymin) * padRatio;
-  xmin -= pad; xmax += pad; ymin -= pad; ymax += pad;
-  const height = Math.round(width * ((ymax - ymin) / (xmax - xmin)));
-  const url = `${IMAGERY_EXPORT}?bbox=${xmin},${ymin},${xmax},${ymax}&bboxSR=3857&imageSR=3857&size=${width},${height}&format=jpg&f=image`;
-  const place = (ll) => {
-    const m = toMercator(ll);
-    return { x: ((m.x - xmin) / (xmax - xmin)) * width, y: ((ymax - m.y) / (ymax - ymin)) * height };
+/**
+ * Aerial view of the lot built from Esri World Imagery tiles (Web Mercator).
+ * Returns the tiles to draw, the view size, and place([lng, lat]) -> pixels.
+ */
+export function aerialFor(lotLL, { zoom = 20, padRatio = 0.35, maxTiles = 25 } = {}) {
+  const scale = 256 * 2 ** zoom;
+  const gx = (lng) => ((lng + 180) / 360) * scale;
+  const gy = (lat) => {
+    const s2 = Math.sin((lat * Math.PI) / 180);
+    return (0.5 - Math.log((1 + s2) / (1 - s2)) / (4 * Math.PI)) * scale;
   };
-  return { url, width, height, place };
+  const xs = lotLL.map((p) => gx(p[0])); const ys = lotLL.map((p) => gy(p[1]));
+  let x0 = Math.min(...xs); let x1 = Math.max(...xs); let y0 = Math.min(...ys); let y1 = Math.max(...ys);
+  const pad = Math.max(x1 - x0, y1 - y0) * padRatio;
+  x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  // keep it square-ish so the lot sits in the middle
+  const side = Math.max(x1 - x0, y1 - y0);
+  const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
+  x0 = cx - side / 2; x1 = cx + side / 2; y0 = cy - side / 2; y1 = cy + side / 2;
+  const tiles = [];
+  for (let tx = Math.floor(x0 / 256); tx <= Math.floor(x1 / 256); tx += 1) {
+    for (let ty = Math.floor(y0 / 256); ty <= Math.floor(y1 / 256); ty += 1) {
+      tiles.push({ key: `${zoom}/${ty}/${tx}`, url: `${IMAGERY_TILES}/${zoom}/${ty}/${tx}`, x: tx * 256 - x0, y: ty * 256 - y0 });
+    }
+  }
+  if (tiles.length > maxTiles && zoom > 17) return aerialFor(lotLL, { zoom: zoom - 1, padRatio, maxTiles });
+  return {
+    zoom,
+    tiles,
+    width: side,
+    height: side,
+    place: (ll) => ({ x: gx(ll[0]) - x0, y: gy(ll[1]) - y0 })
+  };
 }
 
 const DEG_PAD = 0.0005; // ~55 m around the lot for neighbours and buildings
@@ -107,7 +134,7 @@ export async function fetchSiteGeometry({ lat, lng }) {
   if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
     throw new Error('This property has no map location yet.');
   }
-  const key = `site-geom-v2:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+  const key = `site-geom-v3:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
   try {
     const cached = sessionStorage.getItem(key);
     if (cached) return JSON.parse(cached);
@@ -186,6 +213,9 @@ export async function fetchSiteGeometry({ lat, lng }) {
     buildingsError,
     fetchedAt: new Date().toISOString()
   };
-  try { sessionStorage.setItem(key, JSON.stringify(result)); } catch (e) { /* ignore */ }
+  // Only remember complete answers, so a busy street server gets another try next time
+  if (streets.length && !buildingsError) {
+    try { sessionStorage.setItem(key, JSON.stringify(result)); } catch (e) { /* ignore */ }
+  }
   return result;
 }
