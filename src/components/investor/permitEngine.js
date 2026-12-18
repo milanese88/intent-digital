@@ -12,6 +12,8 @@ const pad = (n) => String(n).padStart(2, '0');
 /** '08/02/2023', '2023-08-02T00:00:00', 1691000000000 -> '2023-08-02' */
 export function toIsoDate(value) {
   if (value == null || value === '') return null;
+  // Database DATE columns come back as Date objects (midnight UTC).
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
   if (typeof value === 'number') {
     const d = new Date(value);
     return Number.isNaN(d.getTime()) ? null : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -230,8 +232,8 @@ export function fromTableRows(rows = []) {
       number: r.permit_number,
       type: meta[0] || r.permit_type,
       status: meta[1] || r.status,
-      issued: r.issue_date ? String(r.issue_date).slice(0, 10) : null,
-      finaled: r.final_date ? String(r.final_date).slice(0, 10) : null,
+      issued: toIsoDate(r.issue_date),
+      finaled: toIsoDate(r.final_date),
       description: m ? raw.slice(m[0].length) : raw,
       job_value: r.job_value,
       source: r.source

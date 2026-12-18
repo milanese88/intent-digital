@@ -63,3 +63,12 @@ test('table round trip', () => {
   const [r] = fromTableRows([{ permit_number: 'X', permit_type: 'roof', status: 'completed', issue_date: '2010-02-03', description: '[Re-Roof Permit \u00b7 Complete] Tile reroof', source: 'report' }]);
   assert.deepEqual([r.type, r.status, r.description, r.issued], ['Re-Roof Permit', 'Complete', 'Tile reroof', '2010-02-03']);
 });
+
+test('dates from the database (Date objects) survive', () => {
+  assert.equal(toIsoDate(new Date('2010-02-03T00:00:00Z')), '2010-02-03');
+  const [r] = fromTableRows([{ permit_number: 'PM-10020190', permit_type: 'roof', status: 'completed', issue_date: new Date('2010-02-03T00:00:00Z'), description: '[Re-Roof Permit \u00b7 Complete] Tile reroof 2288 sq ft', source: 'report' }]);
+  const s = summarizePermits(normalizePermits([r], { today }), { today });
+  assert.equal(s.roof.year, 2010);
+  assert.equal(s.roof.material, 'tile');
+  assert.equal(s.last.date, '2010-02-03');
+});

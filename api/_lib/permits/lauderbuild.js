@@ -92,7 +92,15 @@ async function searchModule(module, folio, { fetchImpl, timeoutMs }) {
   const get = async (init = {}) => {
     const res = await fetchImpl(url, {
       ...init,
-      headers: { 'User-Agent': UA, Accept: 'text/html', ...(jar.header() ? { Cookie: jar.header() } : {}), ...(init.headers || {}) },
+      headers: {
+        'User-Agent': UA,
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'en-US,en;q=0.9',
+        Referer: url,
+        ...(init.method === 'POST' ? { Origin: BASE } : {}),
+        ...(jar.header() ? { Cookie: jar.header() } : {}),
+        ...(init.headers || {})
+      },
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs)
     });
@@ -103,7 +111,10 @@ async function searchModule(module, folio, { fetchImpl, timeoutMs }) {
 
   const first = await get();
   let form = hiddenFields(first.html);
-  if (!form.has('__VIEWSTATE')) throw new Error('LauderBuild search page changed');
+  if (!form.has('__VIEWSTATE')) {
+    const title = decode((first.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').slice(0, 80);
+    throw new Error(`LauderBuild search page didn't load (${title || 'no title'} \u00b7 ${first.html.length} bytes)`);
+  }
   form.set('__EVENTTARGET', 'ctl00$PlaceHolderMain$btnNewSearch');
   form.set('__EVENTARGUMENT', '');
   form.set('ctl00$PlaceHolderMain$generalSearchForm$txtGSParcelNo', folio);
@@ -116,7 +127,9 @@ async function searchModule(module, folio, { fetchImpl, timeoutMs }) {
     const num = (page.html.match(/id="ctl00_PlaceHolderMain_lblPermitNumber"[^>]*>([^<]+)/i) || [])[1];
     if (num) return { rows: [{ number: decode(num), type: '', status: '', description: '', url: page.finalUrl }], partial: true };
     if (/no records found/i.test(page.html)) return { rows: [] };
-    throw new Error('LauderBuild returned an unexpected page');
+    const title = decode((page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').slice(0, 80);
+    const heading = decode((page.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '').slice(0, 80);
+    throw new Error(`LauderBuild returned an unexpected page (${[title, heading, page.finalUrl.replace(BASE, '')].filter(Boolean).join(' \u00b7 ')})`);
   }
   const rows = [...grid.rows];
   for (let n = 2; n <= Math.min(grid.pageCount, MAX_PAGES); n += 1) {

@@ -32,8 +32,8 @@ const CSS = `
 .ph-flag { display: flex; gap: 12px; align-items: baseline; font-size: 13.5px; font-weight: 300; line-height: 1.6; margin-top: 14px; color: ${C.ink}; }
 .ph-flag i { width: 7px; height: 7px; flex-shrink: 0; transform: translateY(-1px); }
 .ph-row { display: grid; grid-template-columns: 84px 1fr 2.1fr 110px 160px; gap: 16px; padding: 14px 0; border-top: 1px solid ${C.soft}; align-items: baseline; font-size: 13.5px; font-weight: 300; }
-.ph-row .num { font-size: 11.5px; color: ${C.muted}; letter-spacing: .02em; word-break: break-all; }
-.ph-row .num a { color: ${C.muted}; text-decoration: none; border-bottom: 1px solid ${C.border}; }
+.ph .ph-row .ph-num, .ph .ph-row .ph-num a { font-family: ${F} !important; font-style: normal !important; font-size: 11.5px !important; color: ${C.muted}; letter-spacing: .02em; word-break: break-all; }
+.ph .ph-row .ph-num a { color: ${C.muted}; text-decoration: none; border-bottom: 1px solid ${C.border}; }
 .ph-st { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
 .ph-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid ${C.line}; display: flex; justify-content: space-between; gap: 16px; font-size: 11.5px; color: ${C.muted}; flex-wrap: wrap; }
 .ph-up { margin-top: 22px; border: 1px dashed ${C.border}; padding: 20px 22px; }
@@ -67,7 +67,7 @@ const statusText = (p) => p.status || (p.kind === 'closed' ? 'Complete' : p.kind
 const KEEP = { 'a/c': 'A/C', ac: 'A/C', hvac: 'HVAC', kw: 'kW', sf: 'sf', 's.f.': 'sf', ne: 'NE', nw: 'NW', se: 'SE', sw: 'SW', fpl: 'FPL', pv: 'PV' };
 const cap = (str) => {
   if (!str) return str;
-  const t = String(str).replace(/~\s*noc\b/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const t = String(str).replace(/[~;,]?\s*\bnoc\b\.?/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const out = t.replace(/[a-z/.]+/g, (w) => KEEP[w] || w);
   return out.charAt(0).toUpperCase() + out.slice(1);
 };
@@ -241,7 +241,7 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
                   <div style={{ fontWeight: 400 }}>{WORK_LABELS[p.work] || 'Other'}</div>
                   <div>{cap(p.description) || p.type}</div>
                   <div className="ph-st" style={{ color: statusTone(p.kind) }}>{statusText(p)}</div>
-                  <div className="num">{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{p.number}</a> : p.number}</div>
+                  <div className="ph-num">{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{p.number}</a> : p.number}</div>
                 </div>
               ))}
             </div>
@@ -257,7 +257,7 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
                   <div style={{ fontWeight: 400 }}>{c.type || 'Code case'}</div>
                   <div>{cap(c.description)}</div>
                   <div className="ph-st" style={{ color: c.kind === 'closed' ? C.good : C.bad }}>{statusText(c)}</div>
-                  <div className="num">{c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.number}</a> : c.number}</div>
+                  <div className="ph-num">{c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.number}</a> : c.number}</div>
                 </div>
               ))}
             </div>
