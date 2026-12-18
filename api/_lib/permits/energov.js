@@ -11,6 +11,7 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 4;
 const MODULE_PERMIT = 2;
 const MODULE_CODE_CASE = 5;
+const MODULE_PLAN = 1;
 
 const blank = (extra = {}) => ({
   Address: null, ParcelNumber: null, SearchMainAddress: false, ContactId: null, TypeId: null, WorkClassIds: null,
@@ -45,6 +46,7 @@ const digits = (v) => String(v || '').replace(/\D/g, '');
 export function mapResults(entities = [], folio, portalUrl) {
   const permits = [];
   const codeCases = [];
+  const planning = [];
   for (const e of entities || []) {
     if (digits(e.MainParcel) !== folio) continue;
     const rec = {
@@ -62,8 +64,9 @@ export function mapResults(entities = [], folio, portalUrl) {
     };
     if (e.ModuleName === MODULE_PERMIT) permits.push(rec);
     else if (e.ModuleName === MODULE_CODE_CASE) codeCases.push(rec);
+    else if (e.ModuleName === MODULE_PLAN) planning.push(rec);
   }
-  return { permits, codeCases };
+  return { permits, codeCases, planning };
 }
 
 export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName = 'EnerGovProd', fetchImpl = fetch, timeoutMs = 15000 } = {}) {
@@ -93,5 +96,5 @@ export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName
     totalPages = Number(result.TotalPages) || 1;
     all.push(...(result.EntityResults || []));
   }
-  return { ...mapResults(all, folio, portalUrl), codeCasesChecked: true, partial: totalPages > MAX_PAGES };
+  return { ...mapResults(all, folio, portalUrl), codeCasesChecked: true, planningChecked: true, partial: totalPages > MAX_PAGES };
 }

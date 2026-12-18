@@ -71,6 +71,31 @@ export function parseGrid(html) {
   return { found: true, pageCount, total: totalText, rows };
 }
 
+/** A single record's detail page (LauderBuild opens it directly when only one record matches). */
+export function parseDetail(html, url) {
+  const s = String(html);
+  const byId = (id) => {
+    const m = s.match(new RegExp(`id="ctl00_PlaceHolderMain_${id}"[^>]*>([\\s\\S]*?)</span>`, 'i'));
+    return m ? decode(m[1]) : '';
+  };
+  const number = byId('lblPermitNumber');
+  if (!number) return null;
+  const text = decode(s.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' '));
+  const desc = (text.match(/Project Description:\s*(.+?)(?:\s+Owner:|\s+More Details|\s+Application Information|$)/i) || [])[1] || '';
+  const date = (text.match(/(?:Violation Date|Opened Date|Application Date|Issued Date|Date):\s*(\d{1,2}\/\d{1,2}\/\d{4})/i) || [])[1] || '';
+  return {
+    date,
+    number,
+    type: byId('lblPermitType'),
+    status: byId('lblRecordStatus'),
+    project: '',
+    description: desc.replace(/^QALERT#?\s*\d+\s*/i, '').slice(0, 200),
+    address: '',
+    expires: '',
+    url: url || null
+  };
+}
+
 function cookieJar() {
   const jar = new Map();
   return {
@@ -124,9 +149,12 @@ async function searchModule(module, folio, { fetchImpl, timeoutMs }) {
   let grid = parseGrid(page.html);
   if (!grid.found) {
     // One match opens the record itself instead of a list.
-    const num = (page.html.match(/id="ctl00_PlaceHolderMain_lblPermitNumber"[^>]*>([^<]+)/i) || [])[1];
-    if (num) return { rows: [{ number: decode(num), type: '', status: '', description: '', url: page.finalUrl }], partial: true };
-    if (/no records found/i.test(page.html)) return { rows: [] };
+    const single = parseDetail(page.html, page.finalUrl);
+    if (single) return { rows: [single] };
+    if (/no records found/i.test(page.html.replace(/<script[\s\S]*?<\/script>/gi, '')) || !/CapDetail/i.test(page.finalUrl)) {
+      // The search page came back with no table: nothing on record for this parcel.
+      if (/generalSearchForm/i.test(page.html)) return { rows: [] };
+    }
     const title = decode((page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').slice(0, 80);
     const heading = decode((page.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '').slice(0, 80);
     throw new Error(`LauderBuild returned an unexpected page (${[title, heading, page.finalUrl.replace(BASE, '')].filter(Boolean).join(' \u00b7 ')})`);
@@ -149,9 +177,10 @@ async function searchModule(module, folio, { fetchImpl, timeoutMs }) {
  *   raw records in the shared permit shape (see permitEngine.normalizePermits)
  */
 export async function lookupLauderBuild(folio, { fetchImpl = fetch, timeoutMs = 15000 } = {}) {
-  const [permits, cases] = await Promise.all([
+  const [permits, cases, planning] = await Promise.all([
     searchModule('Permits', folio, { fetchImpl, timeoutMs }),
-    searchModule('Enforcement', folio, { fetchImpl, timeoutMs }).catch(() => null)
+    searchModule('Enforcement', folio, { fetchImpl, timeoutMs }).catch(() => null),
+    searchModule('Planning', folio, { fetchImpl, timeoutMs }).catch(() => null)
   ]);
   const toPermit = (r) => ({
     number: r.number,
@@ -167,6 +196,8 @@ export async function lookupLauderBuild(folio, { fetchImpl = fetch, timeoutMs = 
     permits: permits.rows.map(toPermit),
     codeCases: cases ? cases.rows.map(toPermit) : [],
     codeCasesChecked: Boolean(cases),
+    planning: planning ? planning.rows.map(toPermit) : [],
+    planningChecked: Boolean(planning),
     partial: Boolean(permits.partial)
   };
 }

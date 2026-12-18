@@ -72,3 +72,16 @@ test('dates from the database (Date objects) survive', () => {
   assert.equal(s.roof.material, 'tile');
   assert.equal(s.last.date, '2010-02-03');
 });
+
+import { zoningRelief } from './permitEngine.js';
+test('code case statuses and zoning relief', () => {
+  assert.equal(statusKind('Complied'), 'closed');
+  assert.equal(statusKind('Approved'), 'closed');
+  const z = zoningRelief(normalizePermits([
+    { number: 'PLN-ZONV-1', type: 'Z- Zoning Verification Letter', status: 'Complete' },
+    { number: 'PLN-BOA-1', type: 'Z- Board of Adjustment (BOA)', status: 'In Review', applied: '2026-11-01' },
+    { number: 'PLN-VAR-1', type: 'Z-Zoning Variance', status: 'Approved', issued: '2019-01-01' }
+  ], { today }));
+  assert.equal(z.count, 2);
+  assert.equal(z.pending.length, 1);
+});

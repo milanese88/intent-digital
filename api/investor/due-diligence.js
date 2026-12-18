@@ -710,7 +710,7 @@ export async function runDueDiligenceForProperty({
       source: 'Municipal building department (not connected)',
       ranAt
     }),
-    buildUnconnectedCheck({
+    live.zoning || buildUnconnectedCheck({
       key: 'zoning',
       title: 'Zoning variances',
       source: 'Municipal planning & zoning board (not connected)',

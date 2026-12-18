@@ -86,3 +86,22 @@ test('due diligence checks from a permit context', () => {
   assert.deepEqual(c.alerts.map((a) => a.severity), ['watch', 'red_flag']);
   assert.match(c.permits.facts[2].value, /2005 \(21 yrs\), tile/);
 });
+
+import { parseDetail } from './lauderbuild.js';
+test('single-record page (code case) is read with its real status', () => {
+  const html = `<script>var norecords = 'No records found.';</script><div class="ACA_TabRow">Record <span id="ctl00_PlaceHolderMain_lblPermitNumber" dir="ltr">CE23070407</span>: <span id="ctl00_PlaceHolderMain_lblPermitType">Code Case</span></div>
+  <span id="ctl00_PlaceHolderMain_lblRecordStatusTitle">Record Status:</span> <span id="ctl00_PlaceHolderMain_lblRecordStatus">Complied</span>
+  <div>Project Description:QALERT# 1092814 DRIVEWAY IS SEVERLY DAMAGED AND DANGEROUS Owner:SOMEONE *5331 NE 16 TER</div><div>Violation Date:07/31/2023 Violation Code:9-304(b)</div>`;
+  const r = parseDetail(html, 'https://aca-prod.accela.com/FTL/Cap/CapDetail.aspx?x');
+  assert.deepEqual([r.number, r.type, r.status, r.date], ['CE23070407', 'Code Case', 'Complied', '07/31/2023']);
+  assert.equal(r.description, 'DRIVEWAY IS SEVERLY DAMAGED AND DANGEROUS');
+  assert.doesNotMatch(JSON.stringify(r), /SOMEONE/);
+  const [c] = normalizePermits([{ ...r, issued: r.date }]);
+  assert.equal(c.kind, 'closed');
+});
+test('zoning check from planning records', () => {
+  const planning = normalizePermits([{ number: 'PLN-BOA-1', type: 'Z- Board of Adjustment (BOA)', status: 'In Review', applied: '2026-11-01' }]);
+  const ctx = { connected: true, city: 'Fort Lauderdale', sourceName: 'LauderBuild', planningChecked: true, planning, zoning: { items: planning, pending: planning, count: 1 }, permits: [], codeCases: [], summary: null };
+  const c = permitChecks(ctx, 'now');
+  assert.equal(c.zoning.status, 'watch');
+});

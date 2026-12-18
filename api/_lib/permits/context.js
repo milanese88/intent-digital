@@ -4,7 +4,7 @@
  * uploaded for it. Used by the permit-lookup API and by due diligence.
  */
 import { lookupPermits, normalizeCity, PERMIT_SOURCES } from './index.js';
-import { normalizePermits, summarizePermits, permitRisk, fromTableRows } from '../../../src/components/investor/permitEngine.js';
+import { normalizePermits, summarizePermits, permitRisk, fromTableRows, zoningRelief } from '../../../src/components/investor/permitEngine.js';
 
 /** City that issues permits for this parcel: county jurisdiction table first, then the address. */
 export async function resolveMunicipality(sql, property) {
@@ -65,6 +65,7 @@ export async function buildPermitContext({ sql, property, ownerEmail, refresh = 
   const merged = [...live, ...(report?.permits || []).filter((p) => !seen.has(String(p.number || '').toUpperCase()))];
   const permits = normalizePermits(merged);
   const codeCases = normalizePermits(lookup?.codeCases || []);
+  const planning = normalizePermits(lookup?.planning || []);
   const hasData = Boolean(lookup?.connected) || Boolean(report);
   const summary = hasData ? summarizePermits(permits, { codeCases, yearBuilt: property?.year_built }) : null;
   return {
@@ -76,6 +77,9 @@ export async function buildPermitContext({ sql, property, ownerEmail, refresh = 
     searchUrl: lookup?.searchUrl || known?.searchUrl || null,
     checkedAt: lookup?.checkedAt || null,
     codeCasesChecked: Boolean(lookup?.codeCasesChecked),
+    planningChecked: Boolean(lookup?.planningChecked),
+    planning,
+    zoning: lookup?.planningChecked ? zoningRelief(planning) : null,
     partial: Boolean(lookup?.partial),
     lookupError,
     report: report ? { count: report.permits.length, uploadedAt: report.uploadedAt } : null,
@@ -89,7 +93,7 @@ const yearsText = (x) => (x ? `${x.year}${x.age != null ? ` (${x.age} yrs)` : ''
 
 /** Due diligence checks (permits, code violations) and alerts from a permit context. */
 export function permitChecks(ctx, ranAt) {
-  const out = { permits: null, code: null, alerts: [] };
+  const out = { permits: null, code: null, zoning: null, alerts: [] };
   if (!ctx) return out;
   const s = ctx.summary;
   const source = ctx.connected ? `${ctx.city} \u00b7 ${ctx.sourceName}` : (ctx.report ? 'Uploaded permit report' : null);
@@ -133,6 +137,28 @@ export function permitChecks(ctx, ranAt) {
       record_url: ctx.searchUrl || null
     };
     if (open) out.alerts.push({ severity: 'red_flag', title: 'Open code enforcement case', detail: out.code.note });
+  }
+  if (ctx.connected && ctx.zoning) {
+    const z = ctx.zoning;
+    const latest = z.items[0];
+    out.zoning = {
+      key: 'zoning',
+      title: 'Zoning variances',
+      status: z.pending.length ? 'watch' : 'clear',
+      risk: z.pending.length ? 45 : 5,
+      facts: [
+        { label: 'Variances, BOA, rezoning, site plans', value: String(z.count) },
+        { label: 'Pending', value: String(z.pending.length) },
+        ...(latest ? [{ label: 'Latest', value: `${latest.type || 'Record'} \u00b7 ${latest.status || latest.kind}${latest.date ? ` \u00b7 ${latest.date.slice(0, 4)}` : ''}` }] : [])
+      ],
+      note: z.pending.length
+        ? 'A zoning application is still pending on this parcel. Ask what it is for: it can change what you are allowed to build or how the lot can be used.'
+        : z.count ? 'Past zoning relief on record. Approved variances usually stay with the land; read the conditions before you plan changes.' : null,
+      source: `${ctx.city} \u00b7 ${ctx.sourceName}`,
+      checked_at: ctx.checkedAt || ranAt,
+      record_url: ctx.searchUrl || null
+    };
+    if (z.pending.length) out.alerts.push({ severity: 'watch', title: 'Pending zoning application', detail: out.zoning.note });
   }
   return out;
 }

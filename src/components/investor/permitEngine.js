@@ -85,7 +85,7 @@ export function statusKind(status, { expires, finaled, today } = {}) {
   const s = String(status || '').toLowerCase();
   if (/void|withdraw|cancel|denied|revoked|rejected/.test(s)) return 'void';
   if (/expir|lapsed|abandon/.test(s)) return 'expired';
-  if (/complete|final|closed|resolved|c\.?o\.? issued|certificate of (occupancy|completion)/.test(s) || finaled) return 'closed';
+  if (/complete|final|closed|resolved|complied|abated|no violation|approved|granted|c\.?o\.? issued|certificate of (occupancy|completion)/.test(s) || finaled) return 'closed';
   const todayIso = today || new Date().toISOString().slice(0, 10);
   if (expires && expires < todayIso && !/review|applied|submitted|pending|hold/.test(s)) return 'expired';
   return 'open';
@@ -239,6 +239,13 @@ export function fromTableRows(rows = []) {
       source: r.source
     };
   });
+}
+
+/** Zoning records that change what's allowed on the lot (variances, board of adjustment, rezoning, site plans). */
+const ZONING_RELIEF = /varian|board of adjustment|\bboa\b|rezon|special exception|conditional use|site plan|waiver|deviation/i;
+export function zoningRelief(planning = []) {
+  const items = (planning || []).filter((p) => ZONING_RELIEF.test(`${p.type} ${p.work_class || ''} ${p.description}`));
+  return { items, pending: items.filter((p) => p.kind === 'open'), count: items.length };
 }
 
 /**
