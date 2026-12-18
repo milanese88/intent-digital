@@ -11,7 +11,11 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 4;
 const MODULE_PERMIT = 2;
 const MODULE_CODE_CASE = 5;
-const MODULE_PLAN = 1;
+// Module numbers: 2 permit, 3 plan (Boca's planning approvals come back as 3), 5 code case.
+const PLAN_MODULES = new Set([1, 3]);
+
+// Newer EnerGov portals (Delray Beach, Boca Raton) reject a search without these blocks.
+const EXTENDED = {"BusinessLicenseCriteria": {"LicenseNumber": null, "LicenseTypeId": null, "LicenseClassId": null, "LicenseStatusId": null, "BusinessStatusId": null, "LicenseYear": null, "ApplicationDateFrom": null, "ApplicationDateTo": null, "IssueDateFrom": null, "IssueDateTo": null, "ExpirationDateFrom": null, "ExpirationDateTo": null, "SearchMainAddress": false, "CompanyTypeId": null, "CompanyName": null, "BusinessTypeId": null, "Description": null, "CompanyOpenedDateFrom": null, "CompanyOpenedDateTo": null, "CompanyClosedDateFrom": null, "CompanyClosedDateTo": null, "LastAuditDateFrom": null, "LastAuditDateTo": null, "ParcelNumber": null, "Address": null, "TaxID": null, "DBA": null, "ExcludeCases": null, "TypeId": null, "WorkClassIds": null, "ContactId": null, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false}, "ProfessionalLicenseCriteria": {"LicenseNumber": null, "HolderFirstName": null, "HolderMiddleName": null, "HolderLastName": null, "HolderCompanyName": null, "LicenseTypeId": null, "LicenseClassId": null, "LicenseStatusId": null, "IssueDateFrom": null, "IssueDateTo": null, "ExpirationDateFrom": null, "ExpirationDateTo": null, "ApplicationDateFrom": null, "ApplicationDateTo": null, "Address": null, "MainParcel": null, "SearchMainAddress": false, "ExcludeCases": null, "TypeId": null, "WorkClassIds": null, "ContactId": null, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false}, "LicenseCriteria": {"LicenseNumber": null, "LicenseTypeId": null, "LicenseClassId": null, "LicenseStatusId": null, "BusinessStatusId": null, "ApplicationDateFrom": null, "ApplicationDateTo": null, "IssueDateFrom": null, "IssueDateTo": null, "ExpirationDateFrom": null, "ExpirationDateTo": null, "SearchMainAddress": false, "CompanyTypeId": null, "CompanyName": null, "BusinessTypeId": null, "Description": null, "CompanyOpenedDateFrom": null, "CompanyOpenedDateTo": null, "CompanyClosedDateFrom": null, "CompanyClosedDateTo": null, "LastAuditDateFrom": null, "LastAuditDateTo": null, "ParcelNumber": null, "Address": null, "TaxID": null, "DBA": null, "ExcludeCases": null, "TypeId": null, "WorkClassIds": null, "ContactId": null, "HolderFirstName": null, "HolderMiddleName": null, "HolderLastName": null, "MainParcel": null, "EnableDescriptionSearchForBLicense": false, "EnableDescriptionSearchForPLicense": false, "EnableDescriptionSearchForOperationalPermit": false, "IsOperationalPermit": false, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false}, "PlanSortList": [{"Key": "relevance", "Value": "Relevance"}], "PermitSortList": [{"Key": "relevance", "Value": "Relevance"}], "InspectionSortList": [{"Key": "relevance", "Value": "Relevance"}], "CodeCaseSortList": [{"Key": "relevance", "Value": "Relevance"}], "RequestSortList": [{"Key": "relevance", "Value": "Relevance"}], "LicenseSortList": [{"Key": "relevance", "Value": "Relevance"}], "ProjectSortList": [{"Key": "relevance", "Value": "Relevance"}], "SortOrderList": [{"Key": true, "Value": "Ascending"}, {"Key": false, "Value": "Descending"}]};
 
 const blank = (extra = {}) => ({
   Address: null, ParcelNumber: null, SearchMainAddress: false, ContactId: null, TypeId: null, WorkClassIds: null,
@@ -19,8 +23,9 @@ const blank = (extra = {}) => ({
 });
 
 /** The search body the portal sends (empty criteria for every module but the keyword). */
-export function searchBody(keyword, pageNumber = 1) {
+export function searchBody(keyword, pageNumber = 1, { extended = false } = {}) {
   return {
+    ...(extended ? JSON.parse(JSON.stringify(EXTENDED)) : {}),
     Keyword: keyword,
     ExactMatch: true,
     SearchModule: 1,
@@ -64,14 +69,14 @@ export function mapResults(entities = [], folio, portalUrl) {
     };
     if (e.ModuleName === MODULE_PERMIT) permits.push(rec);
     else if (e.ModuleName === MODULE_CODE_CASE) codeCases.push(rec);
-    else if (e.ModuleName === MODULE_PLAN) planning.push(rec);
+    else if (PLAN_MODULES.has(e.ModuleName)) planning.push(rec);
   }
   return { permits, codeCases, planning };
 }
 
-export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName = 'EnerGovProd', fetchImpl = fetch, timeoutMs = 15000 } = {}) {
+export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName = 'EnerGovProd', tenantUrl = 'home', extended = false, fetchImpl = fetch, timeoutMs = 15000 } = {}) {
   const api = `${baseUrl}/apps/selfservice/api/energov/search/search`;
-  const portalUrl = `${baseUrl}/apps/SelfService#/search?m=1&fm=1&ps=10&pn=1&em=true&st=${folio}`;
+  const portalUrl = `${baseUrl}/apps/SelfService${tenantUrl && !/^home$/i.test(tenantUrl) ? `/${tenantUrl}` : ''}#/search?m=1&fm=1&ps=10&pn=1&em=true&st=${folio}`;
   const all = [];
   let totalPages = 1;
   for (let page = 1; page <= Math.min(totalPages, MAX_PAGES); page += 1) {
@@ -83,10 +88,10 @@ export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName
         'User-Agent': UA,
         tenantId: String(tenantId),
         tenantName,
-        'Tyler-TenantUrl': 'home',
+        'Tyler-TenantUrl': tenantUrl,
         'Tyler-Tenant-Culture': 'en-US'
       },
-      body: JSON.stringify(searchBody(folio, page)),
+      body: JSON.stringify(searchBody(folio, page, { extended })),
       signal: AbortSignal.timeout(timeoutMs)
     });
     if (!res.ok) throw new Error(`Permit portal answered ${res.status}`);

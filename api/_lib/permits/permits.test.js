@@ -67,11 +67,35 @@ test('EnerGov lookup sends the tenant headers and pages', async () => {
 });
 
 test('cities without a connector get their link, not an error', async () => {
-  const r = await lookupPermits({ city: 'Delray Beach', folio: '12434616010000010' });
+  const r = await lookupPermits({ city: 'Boynton Beach', folio: '08434521010000010' });
   assert.equal(r.connected, false);
-  assert.match(r.searchUrl, /delray/);
-  const u = await lookupPermits({ city: 'Boca Raton', folio: '1' });
+  assert.match(r.searchUrl, /sagesgov/);
+  assert.equal(r.extraLinks.length, 1);
+  const l = await lookupPermits({ city: 'City of Lake Worth Beach', folio: '1' });
+  assert.match(l.searchUrl, /lkwo/);
+  const u = await lookupPermits({ city: 'Wellington', folio: '1' });
   assert.deepEqual([u.connected, u.searchUrl], [false, null]);
+});
+
+test('Delray and Boca read EnerGov with the newer search body and their tenant', async () => {
+  const seen = [];
+  const fake = async (url, init) => {
+    const b = JSON.parse(init.body);
+    seen.push({ url, tenant: init.headers.tenantName, tu: init.headers['Tyler-TenantUrl'], ext: 'LicenseCriteria' in b });
+    return { ok: true, json: async () => ({ Success: true, Result: { TotalPages: 1, EntityResults: [
+      { ModuleName: 2, CaseNumber: 'BPC-1', CaseStatus: 'Complete', MainParcel: '06434720280000371' },
+      { ModuleName: 3, CaseNumber: 'PZ-1', CaseStatus: 'Approved', MainParcel: '06434720280000371' },
+      { ModuleName: 8, CaseNumber: 'BTR-1', CaseStatus: 'Issued', MainParcel: '06434720280000371' }
+    ] } }) };
+  };
+  const boca = await lookupPermits({ city: 'Boca Raton', folio: '06434720280000371', fetchImpl: fake, refresh: true });
+  assert.equal(boca.connected, true);
+  assert.deepEqual(boca.permits.map((p) => p.number), ['BPC-1']);
+  assert.deepEqual(boca.planning.map((p) => p.number), ['PZ-1']);
+  assert.equal(boca.extraLinks.length, 1);
+  await lookupPermits({ city: 'Delray Beach', folio: '12434616010820060', fetchImpl: fake, refresh: true });
+  assert.deepEqual(seen.map((s) => [s.tenant, s.tu, s.ext]), [['BocaRatonFLProd', 'BocaRatonFLProd', true], ['EnerGovProd', 'Home', true]]);
+  assert.match(seen[1].url, /delraybeach/);
 });
 
 import { permitChecks } from './context.js';

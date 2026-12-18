@@ -75,6 +75,7 @@ export async function buildPermitContext({ sql, property, ownerEmail, refresh = 
     supported: Boolean(known),
     sourceName: lookup?.sourceName || known?.name || null,
     searchUrl: lookup?.searchUrl || known?.searchUrl || null,
+    extraLinks: lookup?.extraLinks || known?.extraLinks || [],
     checkedAt: lookup?.checkedAt || null,
     codeCasesChecked: Boolean(lookup?.codeCasesChecked),
     planningChecked: Boolean(lookup?.planningChecked),

@@ -155,6 +155,22 @@ export function countyAerialUrl(exportUrl, merc, px = 1024) {
  * Fetch the lot outline, its neighbours and the buildings around it.
  * Returns rings already projected to feet around the address point.
  */
+export async function fetchNearbyBuildings(geom, padDeg = 0.0006) {
+  // Building outlines within ~60 m of the lot (FEMA USA Structures, every county), in the
+  // same feet frame as fetchSiteGeometry. The 3D view uses them for the neighbors' houses.
+  if (!geom?.lotLL?.length || !geom.origin) return [];
+  const key = `nearby-bldg-v1:${Number(geom.origin.lat).toFixed(6)},${Number(geom.origin.lng).toFixed(6)}`;
+  try {
+    const cached = sessionStorage.getItem(key);
+    if (cached) return JSON.parse(cached);
+  } catch (e) { /* storage unavailable */ }
+  const toFt = projector(Number(geom.origin.lat), Number(geom.origin.lng));
+  const feats = await arcgisQuery(STRUCTURE_SERVICE, { ...boxQuery(bboxOf(geom.lotLL, padDeg)), resultRecordCount: '250' }, 12000);
+  const rings = feats.map(outerRing).filter(Boolean).map((ring) => cleanRing(ring.map(toFt))).filter((r) => r.length >= 3);
+  try { sessionStorage.setItem(key, JSON.stringify(rings)); } catch (e) { /* ignore */ }
+  return rings;
+}
+
 export async function fetchSiteGeometry({ lat, lng, parcelId = null, county = null }) {
   if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
     throw new Error('This property has no map location yet.');

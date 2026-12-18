@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { massingModel } from './massingModel.js';
+import { fetchNearbyBuildings } from './parcelGeometry.js';
+import { centroid } from './setbacksEngine.js';
 
 /*
  * 3D view of the lot (Site & zoning → 3D). SketchUp-style massing built from the
@@ -48,7 +50,22 @@ export default function Massing3D({ r, geom, rules, plannedAddSqft = 0, stories 
   const [view, setView] = useState('street');
   const [layers, setLayers] = useState({ envelope: true, addition: true, neighbors: true });
   const [second, setSecond] = useState(false);
-  const model = useMemo(() => massingModel({ r, geom, rules, plannedAddSqft, stories, second }), [r, geom, rules, plannedAddSqft, stories, second]);
+  // The site map only carries buildings right next to the lot; for the 3D view, add the
+  // houses within about 60 m so big lots still show their neighbors.
+  const [nearby, setNearby] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    setNearby([]);
+    fetchNearbyBuildings(geom).then((b) => { if (alive) setNearby(b); }).catch(() => {});
+    return () => { alive = false; };
+  }, [geom]);
+  const geom3d = useMemo(() => {
+    if (!geom || !nearby.length) return geom;
+    const have = (geom.buildings || []).map((b) => centroid(b));
+    const extra = nearby.filter((b) => { const c = centroid(b); return !have.some((h) => Math.hypot(h.x - c.x, h.y - c.y) < 8); });
+    return extra.length ? { ...geom, buildings: [...(geom.buildings || []), ...extra] } : geom;
+  }, [geom, nearby]);
+  const model = useMemo(() => massingModel({ r, geom: geom3d, rules, plannedAddSqft, stories, second }), [r, geom3d, rules, plannedAddSqft, stories, second]);
 
   // Build the scene whenever the model changes.
   useEffect(() => {
@@ -64,7 +81,8 @@ export default function Massing3D({ r, geom, rules, plannedAddSqft = 0, stories 
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xe3ebef, model.span * 3.2, model.span * 9);
     const cam = new THREE.PerspectiveCamera(30, 1, 1, model.span * 20);
-    const target = new THREE.Vector3(model.center.x, 3, model.center.z - 4);
+    const V = model.view || { center: model.center, span: model.span };
+    const target = new THREE.Vector3(V.center.x, 3, V.center.z - 4);
 
     scene.add(new THREE.HemisphereLight(0xeaf2fb, 0xb9b39a, 1.25));
     const sun = new THREE.DirectionalLight(0xfff4e2, 2.2);
@@ -207,17 +225,17 @@ export default function Massing3D({ r, geom, rules, plannedAddSqft = 0, stories 
 
     // camera presets
     const placements = {
-      street: [model.center.x + model.span * 0.68, model.span * 0.5, model.center.z + model.span * 1.12],
-      side: [model.center.x + model.span * 1.35, model.span * 0.42, model.center.z - model.span * 0.05],
-      rear: [model.center.x - model.span * 0.6, model.span * 0.5, model.center.z - model.span * 1.15],
-      top: [model.center.x, model.span * 2.4, model.center.z + 0.01]
+      street: [V.center.x + V.span * 0.68, V.span * 0.5, V.center.z + V.span * 1.12],
+      side: [V.center.x + V.span * 1.35, V.span * 0.42, V.center.z - V.span * 0.05],
+      rear: [V.center.x - V.span * 0.6, V.span * 0.5, V.center.z - V.span * 1.15],
+      top: [V.center.x, V.span * 2.4, V.center.z + 0.01]
     };
     const controls = new OrbitControls(cam, renderer.domElement);
     controls.target.copy(target);
     controls.enableDamping = false;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = model.span * 0.35;
-    controls.maxDistance = model.span * 5;
+    controls.minDistance = V.span * 0.35;
+    controls.maxDistance = V.span * 5;
 
     const render = () => renderer.render(scene, cam);
     const resize = () => {

@@ -196,6 +196,7 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
         <div style={{ display: 'flex', gap: '22px', paddingTop: '6px', flexWrap: 'wrap' }}>
           {data?.connected && <button type="button" className="ph-link" disabled={state === 'loading'} onClick={() => load(true)}>Refresh</button>}
           {data?.searchUrl && <a className="ph-link" href={data.searchUrl} target="_blank" rel="noopener noreferrer">Open in {data.sourceName || 'city portal'}</a>}
+          {(data?.extraLinks || []).map((l) => <a key={l.url} className="ph-link" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
           {data && !showUpload && (data.connected || s) && <button type="button" className="ph-link" onClick={() => setShowUpload(true)}>{data.report ? 'Replace report' : 'Upload report'}</button>}
         </div>
       </div>

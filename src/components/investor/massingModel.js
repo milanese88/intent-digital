@@ -208,9 +208,10 @@ export function massingModel({ r, geom, rules, plannedAddSqft = 0, stories = 1, 
       if (Math.abs(c.r - (lr.rMin + lr.rMax) / 2) > span * 1.6 || Math.abs(c.v - (lr.vMin + lr.vMax) / 2) > span * 1.6) continue;
       const rect = rectOf(pts);
       const ra = (rect.rMax - rect.rMin) * (rect.vMax - rect.vMin);
-      neighbors.push({ pts, rect, simple: ra > 0 && Math.abs(area(pts)) / ra > 0.85 });
-      if (neighbors.length >= 24) break;
+      neighbors.push({ pts, rect, simple: ra > 0 && Math.abs(area(pts)) / ra > 0.85, d: Math.hypot(c.r - (lr.rMin + lr.rMax) / 2, c.v - (lr.vMin + lr.vMax) / 2) });
     }
+    // nearest first, so the houses next door always make the cut
+    neighbors.sort((a, b) => a.d - b.d).splice(30);
   }
 
   const accessory = (d.accessory || []).map(clean).filter((a) => a.length >= 3);
@@ -219,5 +220,14 @@ export function massingModel({ r, geom, rules, plannedAddSqft = 0, stories = 1, 
     { r: lr.rMax - 5, v: lr.vMax - 6, h: 22 }
   ];
 
-  return { lot, street, house, accessory, driveways, neighbors, addition, envelope, secondCheck, palms, center, span };
+  // camera framing: on big lots frame the house and the street in front of it, not the whole lot
+  let view = { center, span };
+  if (house && span > 150) {
+    const hr = house.rect;
+    const vC = Math.max(0, hr.vMax) / 2;
+    const vs = Math.min(span, Math.max(110, Math.max(hr.rMax - hr.rMin, hr.vMax) + 60));
+    view = { center: { x: (hr.rMin + hr.rMax) / 2, z: -vC }, span: vs };
+  }
+
+  return { lot, street, house, accessory, driveways, neighbors, addition, envelope, secondCheck, palms, center, span, view };
 }

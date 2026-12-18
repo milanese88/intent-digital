@@ -11,14 +11,20 @@ export const LIEN_ITEMS = [
     label: 'Property taxes',
     question: 'Taxes paid, no tax certificates',
     how: 'Search the folio on the Tax Collector\u2019s site. Look for delinquent years or tax certificates.',
-    links: { Broward: { label: 'Broward Tax Collector', url: 'https://county-taxes.net/broward/broward/property-tax' } }
+    links: {
+      Broward: { label: 'Broward Tax Collector', url: 'https://county-taxes.net/broward/broward/property-tax' },
+      'Palm Beach': { label: 'Palm Beach Tax Collector', url: 'https://www.pbctax.gov' }
+    }
   },
   {
     key: 'records',
     label: 'Recorded liens',
     question: 'No open liens, judgments or lis pendens',
     how: 'Search the owner\u2019s name in Official Records. Look for liens, judgments, lis pendens and unsatisfied mortgages.',
-    links: { Broward: { label: 'Broward Official Records', url: 'https://officialrecords.broward.org/AcclaimWeb' } }
+    links: {
+      Broward: { label: 'Broward Official Records', url: 'https://officialrecords.broward.org/AcclaimWeb' },
+      'Palm Beach': { label: 'Palm Beach Clerk Official Records', url: 'https://mypalmbeachclerk.com/records' }
+    }
   },
   {
     key: 'municipal',
