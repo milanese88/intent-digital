@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { resolveRules } from './setbackRules.js';
 import { computeSetbacks, unprojector } from './setbacksEngine.js';
+import SitePlanSheet from './SitePlanSheet.jsx';
 import { fetchSiteGeometry, aerialFor, countyAerialUrl, IMAGERY_CREDIT } from './parcelGeometry.js';
 
 /*
@@ -196,6 +197,7 @@ export default function SetbacksSection({
   const [waterfront, setWaterfront] = useState(null);
   const [corner, setCorner] = useState(null);
   const [showSurvey, setShowSurvey] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
   const [survey, setSurvey] = useState({ front: '', rear: '', left: '', right: '' });
 
   const lat = Number(property?.lat);
@@ -255,9 +257,25 @@ export default function SetbacksSection({
   return (
     <section className="sbk" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, padding: '26px 26px 22px', marginBottom: '22px' }}>
       <style>{CSS}</style>
+      <SitePlanSheet
+        open={showSheet}
+        onClose={() => setShowSheet(false)}
+        property={property}
+        geom={geom}
+        r={r}
+        rules={rules}
+        municipality={municipality}
+        zoningCode={zoningCode}
+        subdivision={subdivision && String(subdivision).toLowerCase() !== String(municipality || '').toLowerCase() ? subdivision : null}
+        addedSqft={plannedAddSqft}
+        floodZone={siteData?.floodData?.flood_zone || siteData?.floodData?.floodZone || property?.flood_zone || null}
+      />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '16px', flexWrap: 'wrap' }}>
         <h3 className="sbk-h" style={{ fontSize: '26px' }}>Setbacks &amp; buildable area</h3>
         <div style={{ display: 'flex', gap: '20px' }}>
+          {state === 'ready' && r.drawing && (
+            <button type="button" className="sbk-link" onClick={() => setShowSheet(true)}>Download site plan</button>
+          )}
           <button type="button" className="sbk-link" onClick={() => setShowSurvey((v) => !v)}>{showSurvey ? 'Hide survey' : 'Enter survey distances'}</button>
           {codeUrl && <a className="sbk-link" href={codeUrl} target="_blank" rel="noopener noreferrer">Open city code</a>}
         </div>
