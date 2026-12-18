@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buildBestMove } from './bestMoveEngine.js';
-import { buildAssistantContext, compact, pickSetbacks } from './assistantContext.js';
+import { buildAssistantContext, compact, pickSetbacks, pickPermits } from './assistantContext.js';
 import { resolveRules } from './setbackRules.js';
 import { computeSetbacks } from './setbacksEngine.js';
 import { fetchSiteGeometry } from './parcelGeometry.js';
@@ -159,6 +159,20 @@ export default function PropertyAssistant({
   const propertyId = property?.id;
   const [setbacks, setSetbacks] = useState(null);
   const setbacksJob = useRef(null);
+  const [permits, setPermits] = useState(null);
+  const permitsJob = useRef(null);
+
+  // The city's permit history (Fort Lauderdale, Oakland Park, or an uploaded report).
+  useEffect(() => {
+    if (!open || !propertyId) return undefined;
+    let alive = true;
+    setPermits(null);
+    permitsJob.current = fetch(`/api/investor/permit-lookup?property_id=${encodeURIComponent(propertyId)}`, { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((ctx) => { if (alive) setPermits(ctx); return ctx; })
+      .catch(() => null);
+    return () => { alive = false; };
+  }, [open, propertyId]);
 
   // Measure the lot once per property while the panel is open (cached by the map loader).
   useEffect(() => {
@@ -226,10 +240,11 @@ export default function PropertyAssistant({
       flood: { zone: floodZone, isSFHA },
       zoning,
       setbacks,
+      permits,
       strategyInputs,
       profile
     });
-  }, [open, setbacks, property, headline, strategyInputs, profile, comps, asIsGrid, arvGrid, appraisalAsIs, appraisalArv, usedCompCount, market, isSFHA, floodZone, zoning]);
+  }, [open, setbacks, permits, property, headline, strategyInputs, profile, comps, asIsGrid, arvGrid, appraisalAsIs, appraisalArv, usedCompCount, market, isSFHA, floodZone, zoning]);
 
   const ask = async (questionText) => {
     const question = String(questionText ?? draft).trim();
@@ -244,6 +259,11 @@ export default function PropertyAssistant({
       const sb = await Promise.race([setbacksJob.current, new Promise((r) => setTimeout(() => r(null), 8000))]);
       const packed = sb ? compact(sb) : null;
       if (packed) sheet = { ...sheet, setbacks: packed };
+    }
+    if (!permits && permitsJob.current) {
+      const ctx = await Promise.race([permitsJob.current, new Promise((r) => setTimeout(() => r(null), 12000))]);
+      const packed = ctx ? compact(pickPermits(ctx)) : null;
+      if (packed) sheet = { ...sheet, permits: packed };
     }
     try {
       const res = await fetch('/api/investor/assistant', {

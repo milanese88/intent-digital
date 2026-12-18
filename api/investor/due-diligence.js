@@ -10,6 +10,7 @@ import {
   getDeveloperMillageForCounty
 } from '../../src/config/developerCosts.js';
 import { normalizeAddress } from '../../src/utils/addressNorm.js';
+import { buildPermitContext, permitChecks } from '../_lib/permits/context.js';
 
 export const FEMA_NFHL_PRIMARY_URL =
   'https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer';
@@ -678,8 +679,11 @@ export async function runDueDiligenceForProperty({
   property,
   parcel,
   ranAt = new Date().toISOString(),
-  fetchImpl = fetch
+  fetchImpl = fetch,
+  permitContext = null
 }) {
+  // Permits and code cases come from the city portal when the city is connected (see api/_lib/permits).
+  const live = permitChecks(permitContext, ranAt);
   const [floodOut, taxesOut] = await Promise.all([
     runFemaFloodCheck({ parcel, ranAt, fetchImpl }),
     Promise.resolve(buildPropertyTaxesCheck({ parcel, property, ranAt }))
@@ -688,7 +692,7 @@ export async function runDueDiligenceForProperty({
   const checks = [
     floodOut.check,
     taxesOut.check,
-    buildUnconnectedCheck({
+    live.code || buildUnconnectedCheck({
       key: 'code_violations',
       title: 'Code violations',
       source: 'Municipal code enforcement (not connected)',
@@ -700,7 +704,7 @@ export async function runDueDiligenceForProperty({
       source: 'County Clerk of Courts official records (not connected)',
       ranAt
     }),
-    buildUnconnectedCheck({
+    live.permits || buildUnconnectedCheck({
       key: 'permits',
       title: 'Building permits',
       source: 'Municipal building department (not connected)',
@@ -714,7 +718,7 @@ export async function runDueDiligenceForProperty({
     })
   ];
 
-  const rawAlerts = [floodOut.alert, taxesOut.alert].filter(Boolean);
+  const rawAlerts = [floodOut.alert, taxesOut.alert, ...live.alerts].filter(Boolean);
   const severityOrder = { red_flag: 0, watch: 1 };
   const alerts = rawAlerts.sort(
     (a, b) => (severityOrder[a.severity] ?? 9) - (severityOrder[b.severity] ?? 9)
@@ -762,7 +766,7 @@ export default async function handler(req, res) {
 
     // 1. Verify ownership of saved property
     const propRows = await sql`
-      SELECT id, owner_email, address, city, zip, county, parcel_county, parcel_id, lat, lng
+      SELECT id, owner_email, address, city, zip, county, parcel_county, parcel_id, lat, lng, year_built
       FROM investor_properties
       WHERE id = ${propertyId}
         AND lower(owner_email) = ${cleanEmail}
@@ -806,10 +810,17 @@ export default async function handler(req, res) {
 
     // 3. Resolve county_parcels row and execute live checks
     const parcel = await resolveParcelForSavedProperty(sql, property);
+    let permitContext = null;
+    try {
+      permitContext = await buildPermitContext({ sql, property, ownerEmail: cleanEmail, refresh: forceRefresh, timeoutMs: 12000 });
+    } catch (permitErr) {
+      console.warn('[due-diligence] permits skipped:', permitErr?.message);
+    }
     const resultPayload = await runDueDiligenceForProperty({
       property,
       parcel,
-      ranAt: new Date().toISOString()
+      ranAt: new Date().toISOString(),
+      permitContext
     });
 
     // 4. Cache run in due_diligence_runs ("Run again" inserts a new run row)

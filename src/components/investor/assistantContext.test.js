@@ -55,3 +55,17 @@ test('setbacks summary reads the finder result', () => {
   assert.equal(sheet.setbacks.room_behind_house_sqft, 520);
   assert.equal(sheet.setbacks.measured_from, 'county map outline (about ±2 ft)');
 });
+
+import { pickPermits } from './assistantContext.js';
+import { normalizePermits, summarizePermits } from './permitEngine.js';
+test('permits section for the assistant', () => {
+  const permits = normalizePermits([{ number: 'PM-10020190', type: 'Re-Roof Permit', status: 'Complete', issued: '02/03/2010', description: 'TILE REROOF 2288 S.F.' }]);
+  const ctx = { connected: true, city: 'Fort Lauderdale', sourceName: 'LauderBuild', checkedAt: '2026-12-18T15:00:00Z', codeCasesChecked: true, codeCases: [], permits, summary: summarizePermits(permits, { today: '2026-12-18' }) };
+  const { sheet, sections } = buildAssistantContext({ permits: ctx });
+  assert.deepEqual(sections, ['permits']);
+  assert.equal(sheet.permits.roof.year, 2010);
+  assert.equal(sheet.permits.roof.material, 'tile');
+  assert.equal(sheet.permits.code_cases.open, 0);
+  assert.match(sheet.permits.source, /\(LauderBuild\), checked 2026-12-18/);
+  assert.equal(pickPermits({ city: 'Boca Raton', connected: false }).status, 'not connected for Boca Raton');
+});

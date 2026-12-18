@@ -1,3 +1,4 @@
+import PermitHistory from './PermitHistory.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadThemeFont } from '../../utils/themeFonts.js';
 
@@ -896,63 +897,9 @@ export default function DueDiligenceSection({ property, isActive = true, showToa
       )}
 
       {/* ================================================================= */}
-      {/* 4. PERMIT TIMELINE                                                */}
+      {/* 4. PERMIT HISTORY (live city records + uploaded report)           */}
       {/* ================================================================= */}
-      {data && (
-        <div style={cardBase}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '10px',
-              marginBottom: '12px'
-            }}
-          >
-            <div>
-              <h3
-                style={{
-                  fontFamily: HEADING_FONT,
-                  fontSize: '21px',
-                  fontWeight: 300,
-                  letterSpacing: '-0.02em',
-                  color: PALETTE.espresso,
-                  margin: 0
-                }}
-              >
-                Permit timeline
-              </h3>
-              <div
-                style={{
-                  fontFamily: BODY_FONT,
-                  fontSize: '12.5px',
-                  color: PALETTE.muted,
-                  marginTop: '3px'
-                }}
-              >
-                Municipal building department permit history (open, expired, and finaled permits)
-              </div>
-            </div>
-            <StatusPill status={permitsCheck?.status || 'not_available'} />
-          </div>
-
-          <div
-            style={{
-              padding: '16px 18px',
-              borderRadius: '14px',
-              backgroundColor: PALETTE.surface,
-              border: `1px solid ${PALETTE.border}`,
-              fontFamily: BODY_FONT,
-              fontSize: '13px',
-              color: PALETTE.muted,
-              lineHeight: 1.55
-            }}
-          >
-            {permitsCheck?.note || 'Not connected for this city yet'} — automated municipal permit records are not connected for this jurisdiction yet, so no permit history is shown.
-          </div>
-        </div>
-      )}
+      <PermitHistory property={property} isActive={isActive} showToast={showToast} />
 
       {/* ================================================================= */}
       {/* 5. "WHERE EACH CHECK COMES FROM" TABLE                            */}

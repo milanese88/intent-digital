@@ -18,6 +18,12 @@
   "functions": {
     "api/investor/assistant.js": {
       "maxDuration": 60
+    },
+    "api/investor/permit-lookup.js": {
+      "maxDuration": 60
+    },
+    "api/investor/due-diligence.js": {
+      "maxDuration": 60
     }
   }
 }

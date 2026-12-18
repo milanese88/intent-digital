@@ -15,6 +15,7 @@ export const ASSISTANT_SECTIONS = {
   flood: 'Flood',
   zoning: 'Site & zoning',
   setbacks: 'Setbacks',
+  permits: 'Permits',
   deal: 'Deal inputs',
   buyer: 'Your buying profile'
 };
@@ -200,6 +201,26 @@ export function pickSetbacks(r, rules) {
   };
 }
 
+/** Permit history (api/investor/permit-lookup) in plain fields. */
+export function pickPermits(ctx) {
+  if (!ctx || !ctx.summary) return ctx && ctx.city ? { status: ctx.lookupError ? 'city portal did not answer' : `not connected for ${ctx.city}` } : null;
+  const s = ctx.summary;
+  const item = (p) => ({ date: p.date, work: p.work, type: text(p.type, 60), status: text(p.status, 30), description: text(p.description, 120), number: p.number });
+  return {
+    source: ctx.connected ? `${ctx.city} (${ctx.sourceName}), checked ${String(ctx.checkedAt || '').slice(0, 10)}` : 'uploaded permit report',
+    permits_on_record: s.count,
+    open_or_expired: (s.openItems || []).map(item),
+    roof: s.roof ? { year: s.roof.year, age_years: s.roof.age, material: s.roof.material } : 'no roof permit on record',
+    ac: s.hvac ? { year: s.hvac.year, age_years: s.hvac.age } : 'no A/C permit on record',
+    windows: s.windows ? { year: s.windows.year, impact: s.windows.impact } : 'no window permit on record',
+    water_heater: s.waterHeater ? { year: s.waterHeater.year } : null,
+    code_cases: ctx.codeCasesChecked ? { on_record: (ctx.codeCases || []).length, open: s.openCodeCount } : 'not checked',
+    flags: (s.flags || []).map((f) => text(f.text, 240)),
+    recent: (ctx.permits || []).slice(0, 12).map(item),
+    note: 'Work done without a permit does not show in permit records.'
+  };
+}
+
 function pickDeal(strategyInputs) {
   if (!strategyInputs) return null;
   const keep = {};
@@ -241,6 +262,7 @@ export function buildAssistantContext({
   flood,
   zoning,
   setbacks,
+  permits,
   strategyInputs,
   profile
 } = {}) {
@@ -288,6 +310,7 @@ export function buildAssistantContext({
       }
       : null,
     setbacks: setbacks || null,
+    permits: pickPermits(permits),
     deal: pickDeal(strategyInputs),
     buyer: profile
       ? {
