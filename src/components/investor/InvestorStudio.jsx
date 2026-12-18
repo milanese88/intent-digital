@@ -5194,6 +5194,7 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                       compValueFormatted={compValueFormatted}
                       appraisalAsIs={appraisalAsIsGrid?.reconciledValue || null}
                       appraisalArv={appraisalArvGrid?.reconciledValue || null}
+                      appraisalGrid={appraisalAsIsGrid}
                       appliedAppraisal={appliedAppraisal}
                       profile={buyingProfile}
                       setActiveDashboardTab={setActiveDashboardTab}

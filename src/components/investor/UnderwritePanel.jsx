@@ -20,6 +20,8 @@ import {
   normalizeCreditBand
 } from '../../config/financing.js';
 import LiveInPlanView from './LiveInPlanView.jsx';
+import AdditionsPlanner from './AdditionsPlanner.jsx';
+import { rehabWithAdditions } from './additionsEngine.js';
 import { resolvePropertyPricing } from './priceSource.js';
 import { estimatePropertyTaxes } from '../../utils/propertyCompleteness.js';
 
@@ -272,6 +274,7 @@ export default function UnderwritePanel({
   compValueFormatted,
   appraisalAsIs,
   appraisalArv,
+  appraisalGrid,
   appliedAppraisal,
   profile: initialProfile,
   onOpenProfileModal,
@@ -730,6 +733,64 @@ export default function UnderwritePanel({
     }));
   };
 
+  // Additions applied to the analysis (kept on every strategy's inputs so saves carry it)
+  const appliedAdditions =
+    liveInInputs.additionsPlan || flipInputs.additionsPlan || brrrrInputs.additionsPlan || rentalInputs.additionsPlan || null;
+
+  const handleApplyAdditions = (calc, draft) => {
+    const prev = appliedAdditions;
+    const prevCost = prev?.appliedCost || 0;
+    // Remember the values that were there before additions so "take out" can restore them
+    const before = prev?.before || {
+      flipArv: flipInputs.arv,
+      brrrrArv: brrrrInputs.arv,
+      liveValue: liveInInputs.valueAfterReno,
+      liveTouched: liveInInputs.valueAfterRenoTouched,
+      liveSource: liveInInputs.valueAfterRenoSource
+    };
+    const plan = {
+      ...draft,
+      appliedCost: calc.totalCost,
+      appliedValue: calc.valueAfter,
+      addedSqft: calc.addedSqft,
+      newSqft: calc.newSqft,
+      addedBeds: calc.addedBeds,
+      addedBaths: calc.addedBaths,
+      before,
+      appliedAt: new Date().toISOString()
+    };
+    const withCost = (p) => ({ ...p, rehabBudget: rehabWithAdditions(p.rehabBudget, prevCost, calc.totalCost), additionsPlan: plan });
+    setRentalInputs((p) => withCost(p));
+    setFlipInputs((p) => ({ ...withCost(p), arv: calc.valueAfter }));
+    setBrrrrInputs((p) => ({ ...withCost(p), arv: calc.valueAfter }));
+    setLiveInInputs((p) => ({
+      ...withCost(p),
+      valueAfterReno: calc.valueAfter,
+      valueAfterRenoTouched: true,
+      valueAfterRenoSource: 'with additions'
+    }));
+  };
+
+  const handleRemoveAdditions = () => {
+    const prev = appliedAdditions;
+    if (!prev) return;
+    const cost = prev.appliedCost || 0;
+    const b = prev.before || {};
+    const without = (p) => {
+      const { additionsPlan, ...rest } = p;
+      return { ...rest, rehabBudget: rehabWithAdditions(p.rehabBudget, cost, 0) };
+    };
+    setRentalInputs((p) => without(p));
+    setFlipInputs((p) => ({ ...without(p), arv: b.flipArv ?? '' }));
+    setBrrrrInputs((p) => ({ ...without(p), arv: b.brrrrArv ?? '' }));
+    setLiveInInputs((p) => ({
+      ...without(p),
+      valueAfterReno: b.liveValue ?? p.valueAfterReno,
+      valueAfterRenoTouched: Boolean(b.liveTouched),
+      valueAfterRenoSource: b.liveSource || p.valueAfterRenoSource
+    }));
+  };
+
   // Loan Type Selection Handler
   const handleLoanTypeSelect = (newLoanType) => {
     const cfg = LOAN_TYPES[newLoanType] || LOAN_TYPES.conventional_investment;
@@ -1127,6 +1188,16 @@ export default function UnderwritePanel({
             );
           })}
         </div>
+
+        <AdditionsPlanner
+          property={property}
+          appraisalGrid={appraisalGrid}
+          appraisalAsIs={appraisalAsIs}
+          appraisalArv={appraisalArv}
+          appliedPlan={appliedAdditions}
+          onApply={handleApplyAdditions}
+          onRemove={handleRemoveAdditions}
+        />
 
         {strategy === 'live_in' ? (
           <LiveInPlanView
