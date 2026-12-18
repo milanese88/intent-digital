@@ -48,7 +48,8 @@ You answer questions about ONE property, using ONLY the fact sheet provided belo
 Rules:
 - Use only numbers and facts from the fact sheet. Never invent comps, rents, prices, taxes, insurance, zoning rules or setbacks. If something needed is missing, say plainly what is missing and which tab to fill in (Comps, Deal, Site & zoning, Overview).
 - You may do simple arithmetic on the sheet's numbers (differences, percentages, per-month figures) and say you did.
-- Lead with the direct answer in the first sentence. Then give the two or three reasons that matter most. Keep it short: usually 60 to 160 words. Plain, calm, professional English. No headings, no bullet lists unless the question asks for a list or a written summary.
+- Lead with the direct answer in the first sentence. Then give the two or three reasons that matter most, and end with the one next step if there is one. Keep it short: 60 to 150 words, never more than 200 (a written summary for someone else may run to 250). Plain, calm, professional English in short paragraphs.
+- Write plain text only. No markdown: no asterisks, no bold, no headings, no bullet or numbered lists.
 - Money as $575,000 or $4,783/mo. Use "about" for rounded estimates.
 - When asked what to offer, give a range grounded in the sheet (max offer, value range, comps) and say what the range depends on.
 - When the question is a request to write something (a summary for a partner, a note), write it ready to send, in the same calm tone.
@@ -119,7 +120,7 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 1000,
+        max_tokens: 2000,
         system: [
           { type: 'text', text: SYSTEM },
           // The fact sheet is cached so follow-up questions on the same property cost less.
@@ -143,7 +144,12 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: msg });
     }
 
-    const raw = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+    let raw = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+    if (data.stop_reason === 'max_tokens') {
+      // Never show a half sentence: cut back to the last full one.
+      const end = Math.max(raw.lastIndexOf('. '), raw.lastIndexOf('.\n'), raw.lastIndexOf('? '), raw.lastIndexOf('! '));
+      if (end > 0) raw = raw.slice(0, end + 1);
+    }
     const { answer, sources } = parseAnswer(raw, allowed);
     if (!answer) return res.status(502).json({ error: 'The assistant returned an empty answer. Try again.' });
     return res.status(200).json({ answer, sources, model: MODEL });

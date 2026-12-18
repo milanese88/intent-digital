@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { buildBestMove } from './bestMoveEngine.js';
 import { buildAssistantContext } from './assistantContext.js';
 
@@ -60,13 +61,27 @@ const CSS = `
 .pa-thinking { font-size: 12.5px; color: ${C.muted}; letter-spacing: .02em; }
 .pa-thinking i { display: inline-block; width: 4px; height: 4px; background: ${C.cap}; margin-left: 4px; animation: pa-dot 1.2s infinite ease-in-out; }
 .pa-thinking i:nth-child(2) { animation-delay: .2s; } .pa-thinking i:nth-child(3) { animation-delay: .4s; }
+
+.pa :focus-visible { outline: 2px solid ${C.burgundy}; outline-offset: 2px; }
+.pa ::selection { background: #BDD3E2; color: ${C.ink}; }
 @keyframes pa-dot { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pa-thinking i { animation: none; opacity: .6; } }
 @media (max-width: 560px) { .pa { width: 100vw; border-left: none; } .pa .pa-input { font-size: 16px !important; } }
 `;
 
+/* Answers are plain text; strip any stray markdown and show list lines as their own short paragraphs. */
+export function cleanAnswer(text) {
+  return String(text || '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function Paragraphs({ text }) {
-  const parts = String(text || '').split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+  const parts = cleanAnswer(text).split(/\n+/).map((s) => s.trim()).filter(Boolean);
   return parts.map((p, i) => <p key={i}>{p}</p>);
 }
 
@@ -187,7 +202,7 @@ export default function PropertyAssistant({
   const save = async (turn, question) => {
     if (!onSaveNote) return;
     const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const note = `Assistant · ${date}${question ? `\nQ: ${question}` : ''}\n${turn.content}`;
+    const note = `Assistant · ${date}${question ? `\nQ: ${question}` : ''}\n${cleanAnswer(turn.content)}`;
     const ok = await onSaveNote(note);
     showToast?.(ok === false ? 'Could not save to notes' : 'Saved to property notes');
   };
@@ -197,14 +212,15 @@ export default function PropertyAssistant({
     try { sessionStorage.removeItem(storeKey(propertyId)); } catch (e) { /* ignore */ }
   };
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const address = property?.address || 'this property';
   const usedStarters = new Set(turns.filter((t) => t.role === 'user').map((t) => t.content));
   const nextStarters = STARTERS.filter((s) => !usedStarters.has(s)).slice(0, turns.length ? 3 : 6);
 
-  return (
-    <>
+  // Rendered on <body> so the page's own button styles (header actions, drawing sheet) can't reach it.
+  return createPortal(
+    <div className="pa-root">
       <style>{CSS}</style>
       <div className="pa-dim" onClick={onClose} aria-hidden="true" />
       <aside className="pa" role="dialog" aria-modal="true" aria-label="Ask about this property">
@@ -238,7 +254,7 @@ export default function PropertyAssistant({
                   <div className="pa-src">{t.sources.map((s) => <span key={s.key}>{s.label}</span>)}</div>
                 )}
                 <div style={{ display: 'flex', gap: '18px', marginTop: '14px' }}>
-                  <button type="button" className="pa-link muted" onClick={() => copy(t.content)}>Copy</button>
+                  <button type="button" className="pa-link muted" onClick={() => copy(cleanAnswer(t.content))}>Copy</button>
                   {onSaveNote && <button type="button" className="pa-link muted" onClick={() => save(t, question)}>Save to notes</button>}
                 </div>
               </div>
@@ -278,6 +294,7 @@ export default function PropertyAssistant({
           </div>
         </div>
       </aside>
-    </>
+    </div>,
+    document.body
   );
 }
