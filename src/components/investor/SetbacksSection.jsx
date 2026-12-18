@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { resolveRules } from './setbackRules.js';
+import { useZoningRules } from './zoningRulesClient.js';
 import { computeSetbacks, unprojector } from './setbacksEngine.js';
 import SitePlanSheet from './SitePlanSheet.jsx';
 
@@ -229,7 +229,10 @@ export default function SetbacksSection({
   const zoningCode = zd.zoning_code || property?.zoning_code || cz?.code || null;
   const zoningFromCounty = !zd.zoning_code && !property?.zoning_code && Boolean(cz?.code);
   const subdivision = countyData?.subdivision_name || property?.subdivision_name || property?.subdivision || null;
-  const rules = useMemo(() => resolveRules({ municipality, zoningCode, subdivision }), [municipality, zoningCode, subdivision]);
+  const county = property?.county || property?.parcel_county || null;
+  const { rules, status: rulesStatus, message: rulesMessage, reread: rereadRules } = useZoningRules({ municipality, zoningCode, subdivision, county });
+  const aiRules = rules?.source === 'ai';
+  const fmtDay = (d) => (d ? new Date(String(d).length <= 10 ? `${d}T12:00:00` : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
   const lotSqftFallback = countyData?.land_sqft || property?.land_sqft || property?.lot_sqft || null;
 
   const r = useMemo(() => computeSetbacks({
@@ -291,7 +294,29 @@ export default function SetbacksSection({
             ? (state === 'loading'
               ? 'Looking up the zoning\u2026'
               : 'The zoning code didn\u2019t load from the city or county map for this parcel. Type it in the Zoning card below (from the city\u2019s zoning map) and the setbacks fill in here.')
-            : `${zoningCode}${municipality ? ` in ${municipality}` : ''} isn\u2019t in the setbacks library yet. The lot and house measurements below still work; check the required setbacks in the city code.`}
+            : !municipality
+              ? `Zoning ${zoningCode}, but the city for this parcel didn\u2019t load, so the setbacks can\u2019t be looked up. Check the city in the Zoning card below.`
+              : rulesStatus === 'checking'
+                ? `Looking up the ${zoningCode} rules for ${municipality}\u2026`
+                : rulesStatus === 'reading'
+                  ? `Reading the ${municipality} code for the ${zoningCode} district. The first time takes about a minute; after that it\u2019s saved for every property in this district.`
+                  : rulesStatus === 'not_found'
+                    ? `Couldn\u2019t find the ${zoningCode} setbacks in the ${municipality} code${rulesMessage ? `: ${rulesMessage.replace(/\.$/, '')}` : ''}. The lot and house measurements below still work; check the required setbacks in the city code.`
+                    : rulesStatus === 'error'
+                      ? `Couldn\u2019t read the ${municipality} code right now${rulesMessage ? ` (${rulesMessage.replace(/\.$/, '')})` : ''}.`
+                      : `${zoningCode} in ${municipality} isn\u2019t in the setbacks library yet.`}
+          {(rulesStatus === 'not_found' || rulesStatus === 'error') && (
+            <>{' '}<button type="button" className="sbk-link" style={{ marginLeft: '6px' }} onClick={rereadRules}>Try again</button></>
+          )}
+        </p>
+      )}
+
+      {aiRules && (
+        <p style={{ margin: '16px 0 0', padding: '12px 14px', background: '#EEF4F8', borderLeft: '2px solid #BDD3E2', fontSize: '13px', fontWeight: 300, color: C.text, lineHeight: 1.6 }}>
+          {`These ${zoningCode} rules were read from the ${rules.codeName}${rules.section ? ` (${rules.section})` : ''} by Claude${rules.readAt ? ` on ${fmtDay(rules.readAt)}` : ''}, ${rules.ai?.confidence || 'low'} confidence. They aren\u2019t hand-checked like the library cities: open the code and confirm the numbers before you rely on them.`}
+          {' '}
+          {rules.codeUrl && <a className="sbk-link" style={{ marginLeft: '6px' }} href={rules.codeUrl} target="_blank" rel="noopener noreferrer">Open the code</a>}
+          <button type="button" className="sbk-link" style={{ marginLeft: '14px' }} onClick={rereadRules}>Read again</button>
         </p>
       )}
 
@@ -452,7 +477,9 @@ export default function SetbacksSection({
 
           <p style={{ fontSize: '11.5px', color: C.muted, margin: '18px 0 0', lineHeight: 1.6 }}>
             {zoningFromCounty ? `Zoning ${zoningCode} from the county\u2019s ${cz.layer || 'zoning'} layer; confirm it on the city map. ` : ''}
-            {rules?.covered ? `Rules: ${rules.codeName} ${rules.section}, ${rules.code} table, checked ${new Date(`${rules.checked}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. ` : ''}
+            {rules?.covered ? (aiRules
+              ? `Rules: ${rules.codeName}${rules.section ? ` ${rules.section}` : ''}, ${rules.code}, read by Claude ${fmtDay(rules.readAt || rules.checked)}${rules.ai?.sources?.length ? ` from ${rules.ai.sources.map((u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }).filter(Boolean).filter((h, i, a) => a.indexOf(h) === i).join(', ')}` : ''}. `
+              : `Rules: ${rules.codeName} ${rules.section}, ${rules.code} table, checked ${fmtDay(rules.checked)}. `) : ''}
             {geom?.fromCounty
               ? `Lot lines and streets: Broward County Property Appraiser map (folio ${property?.parcel_id}). Building outlines: ${geom.sources?.buildings || 'FEMA USA Structures'}${geom.sources?.buildings === 'FEMA USA Structures' ? ' (traced from imagery, ±2 ft)' : ''}. `
               : 'Lot lines: Florida Department of Revenue statewide parcel map. House outline: FEMA USA Structures footprints (traced from imagery, ±2 ft). '}

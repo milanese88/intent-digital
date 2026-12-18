@@ -287,7 +287,8 @@ export function computeSetbacks({
     out.effectiveRules = rules;
     const cornerYard = width && rules.cornerPctOfWidth ? Math.min(rules.cornerMax, rules.cornerPctOfWidth * width) : rules.cornerMax;
     const cornerNote = rules.cornerPctOfWidth ? `${Math.round(rules.cornerPctOfWidth * 100)}% of lot width, no more than ${rules.cornerMax} ft` : `${rules.cornerMax} ft on the street side`;
-    const sideNote = `${rules.side} ft up to ${rules.sideHeightThreshold} ft tall, +${ftFraction(rules.sideExtraPerFootAbove)} ft per foot above${rules.narrowApplied ? ` (lot under ${rules.narrowApplied} ft wide)` : ''}`;
+    const grows = rules.sideHeightThreshold && rules.sideExtraPerFootAbove;
+    const sideNote = `${grows ? `${rules.side} ft up to ${rules.sideHeightThreshold} ft tall, +${ftFraction(rules.sideExtraPerFootAbove)} ft per foot above` : `${rules.side} ft`}${rules.narrowApplied ? ` (lot under ${rules.narrowApplied} ft wide)` : ''}`;
     const sideFor = (which) => {
       if (out.corner && cornerSide === which) return { ft: Math.round(cornerYard * 10) / 10, label: 'Corner side', note: cornerNote };
       return { ft: rules.side, label: which === 'left' ? 'Side (left)' : 'Side (right)', note: sideNote };
@@ -320,7 +321,7 @@ export function computeSetbacks({
       { key: 'left', label: left.label, need: req.left, have: measured.left, ...status(measured.left, req.left), note: left.note },
       { key: 'right', label: right.label, need: req.right, have: measured.right, ...status(measured.right, req.right), note: right.note },
       { key: 'rear', label: waterfront ? 'Rear (on the water)' : 'Rear', need: req.rear, have: measured.rear, ...status(measured.rear, req.rear), note: waterfront ? `${rules.rearWaterway} ft when the lot backs onto a waterway` : `${rules.rearWaterway} ft if the lot backs onto a waterway` },
-      { key: 'height', label: 'Height', need: rules.maxHeight, have: null, status: 'info', margin: null, note: `Max ${rules.maxHeight} ft${rules.maxStories ? `, ${rules.maxStories} stories` : ''}` },
+      { key: 'height', label: 'Height', need: rules.maxHeight, have: null, status: 'info', margin: null, note: rules.maxHeight ? `Max ${rules.maxHeight} ft${rules.maxStories ? `, ${rules.maxStories} stories` : ''}` : 'Not stated in the code' },
       {
         key: 'coverage', label: 'Lot coverage',
         need: coverageCap, have: out.totalFootprintSqft,
@@ -390,7 +391,7 @@ export function computeSetbacks({
     }
 
     if (rules.notes) out.warnings.push(...rules.notes);
-    out.warnings.push(`Side yards grow ${ftFraction(rules.sideExtraPerFootAbove)} ft for every foot above ${rules.sideHeightThreshold} ft, so a second story may need to step in.`);
+    if (grows) out.warnings.push(`Side yards grow ${ftFraction(rules.sideExtraPerFootAbove)} ft for every foot above ${rules.sideHeightThreshold} ft, so a second story may need to step in.`);
     if (out.rows.some((r) => r.status === 'short' && ['front', 'left', 'right', 'rear'].includes(r.key))) {
       out.warnings.push('The house sits closer than today\u2019s rule on at least one side. It may be legally nonconforming: fine to keep, but additions usually must meet the current setbacks.');
     }

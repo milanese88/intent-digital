@@ -24,6 +24,9 @@
     },
     "api/investor/due-diligence.js": {
       "maxDuration": 60
+    },
+    "api/investor/zoning-rules.js": {
+      "maxDuration": 300
     }
   }
 }

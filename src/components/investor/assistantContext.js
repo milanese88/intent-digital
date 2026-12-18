@@ -168,7 +168,7 @@ export function pickSetbacks(r, rules) {
   const ft = (v) => (num(v) == null ? null : Math.round(num(v) * 10) / 10);
   return {
     rules: rules?.covered
-      ? { city: text(rules.city, 40), zoning: text(rules.code, 20), code_name: text(rules.codeName, 80), front_yard_note: text(rules.frontSource, 80) }
+      ? { city: text(rules.city, 40), zoning: text(rules.code, 20), code_name: text(rules.codeName, 80), front_yard_note: text(rules.frontSource || rules.frontNote, 120), ...(rules.source === 'ai' ? { rules_source: `read from the city code by AI (${rules.ai?.confidence || 'low'} confidence), not hand-checked: tell the buyer to confirm the numbers in the code` } : {}) }
       : rules ? { city: text(rules.city, 40), zoning: text(rules.code, 20), covered: false } : { covered: false },
     measured_from: r.measuredFrom === 'survey' ? 'your survey' : r.measuredFrom === 'map' ? 'county map outline (about ±2 ft)' : null,
     confidence: text(r.confidence, 10),

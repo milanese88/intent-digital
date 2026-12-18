@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buildBestMove } from './bestMoveEngine.js';
 import { buildAssistantContext, compact, pickSetbacks, pickPermits } from './assistantContext.js';
-import { resolveRules } from './setbackRules.js';
+import { loadRulesQuiet } from './zoningRulesClient.js';
 import { computeSetbacks } from './setbacksEngine.js';
 import { fetchSiteGeometry } from './parcelGeometry.js';
 
@@ -19,7 +19,7 @@ async function loadSetbacks({ property, siteData, countyData, plannedAddSqft }) 
     } catch (e) { geom = null; }
   }
   const cz = geom?.countyZoning || null;
-  const rules = resolveRules({
+  const rules = await loadRulesQuiet({
     municipality: zd.municipality || property?.municipality || countyData?.municipality || titleCase(cz?.city) || null,
     zoningCode: zd.zoning_code || property?.zoning_code || cz?.code || null,
     subdivision: countyData?.subdivision_name || property?.subdivision_name || property?.subdivision || null

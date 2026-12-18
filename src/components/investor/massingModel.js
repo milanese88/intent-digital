@@ -135,11 +135,12 @@ export function massingModel({ r, geom, rules, plannedAddSqft = 0, stories = 1, 
     const m = r.measured || {};
     const sides = [m.left, m.right].filter((x) => Number.isFinite(x));
     const tightest = sides.length ? Math.min(...sides) : null;
-    const heightOk = H <= maxH;
+    const heightKnown = Number(rules?.maxHeight) > 0;
+    const heightOk = !heightKnown || H <= maxH;
     const sideOk = tightest == null ? true : tightest >= needSide - 0.5;
     const fits = heightOk && sideOk && storiesOk;
     const frac = extra === 0.5 ? '½' : Math.abs(extra - 1 / 3) < 1e-6 ? '⅓' : String(Math.round(extra * 100) / 100);
-    const parts = [`About ${Math.round(H)} ft tall of ${maxH} ft allowed${lowRoof ? ', with a lower-pitch roof' : ''}.`];
+    const parts = [heightKnown ? `About ${Math.round(H)} ft tall of ${maxH} ft allowed${lowRoof ? ', with a lower-pitch roof' : ''}.` : `About ${Math.round(H)} ft tall; the code didn\u2019t give a height limit, so check it.`];
     if (thr && extra) parts.push(`At that height each side needs ${Math.round(needSide * 10) / 10} ft (${rules.side ?? 5} ft plus ${frac} ft per foot above ${thr} ft).`);
     if (tightest != null) parts.push(sideOk ? `The house has ${Math.round(tightest * 10) / 10} ft on its tightest side.` : `The house has only ${Math.round(tightest * 10) / 10} ft on its tightest side, so the upper floor would need to step in about ${Math.ceil(needSide - tightest)} ft.`);
     secondCheck = { fits, height: H, needSide, tightest, text: parts.join(' ') };
