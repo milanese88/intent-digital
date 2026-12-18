@@ -1,0 +1,344 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { resolveRules } from './setbackRules.js';
+import { computeSetbacks } from './setbacksEngine.js';
+import { fetchSiteGeometry } from './parcelGeometry.js';
+
+/*
+ * Setbacks & buildable area (top of Site & zoning).
+ * Lot lines + house outline from public maps, our own rules library for the city's code,
+ * the zone you're allowed to build in, today's distances, and whether the planned addition fits.
+ */
+
+const C = { ink: '#1B130D', text: '#4A413A', muted: '#8C7F76', cap: '#6B5443', line: '#E4DDD3', soft: '#EFE9E1', cream: '#FAF6F0', burgundy: '#3A1418', brown: '#3A2A1E', blue: '#BDD3E2', blueLine: '#5E7F99', good: '#3F5A3A', warn: '#8A5A1F', bad: '#8B1E2D' };
+const F = "'Inter Tight', 'Inter', sans-serif";
+const ft = (v) => (v == null || Number.isNaN(Number(v)) ? '—' : `${Math.round(Number(v) * 10) / 10} ft`);
+const sf = (v) => (v == null ? '—' : `${Math.round(v).toLocaleString('en-US')} sf`);
+const pct = (v) => (v == null ? '—' : `${Math.round(v * 1000) / 10}%`);
+
+const CSS = `
+.sbk { font-family: ${F}; color: ${C.ink}; font-variant-numeric: tabular-nums; }
+.sbk-cap { font-size: 10.5px; font-weight: 300; letter-spacing: .16em; text-transform: uppercase; color: ${C.cap}; }
+.sbk-h { margin: 0; font-weight: 200; text-transform: uppercase; letter-spacing: .02em; }
+.sbk-link { background: none !important; border: none !important; border-bottom: 1px solid currentColor !important; padding: 0 0 3px !important; font-family: ${F}; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: ${C.ink}; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.sbk-kpis { display: grid; grid-template-columns: 1.6fr 1fr 0.8fr 0.8fr; border-top: 1px solid ${C.line}; border-bottom: 1px solid ${C.line}; }
+.sbk-kpis > div { padding: 14px 16px 14px 0; }
+.sbk-kpis > div + div { padding-left: 16px; border-left: 1px solid ${C.soft}; }
+.sbk-grid { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 44px; align-items: start; }
+.sbk-row { display: grid; grid-template-columns: 1.15fr .9fr .9fr .7fr .9fr 1.6fr; gap: 12px; padding: 11px 0; border-top: 1px solid ${C.line}; font-size: 13.5px; font-weight: 300; align-items: baseline; }
+.sbk input { width: 100%; box-sizing: border-box; height: 38px; border: 1px solid #DCD3C7; background: #fff; padding: 0 10px; font-family: ${F}; font-size: 14px; color: ${C.ink}; border-radius: 0; }
+.sbk-seg { display: inline-flex; border: 1px solid #DCD3C7; }
+.sbk-seg button { white-space: nowrap; background: transparent !important; border: none !important; height: 32px; padding: 0 12px !important; font-family: ${F}; font-size: 12px; color: ${C.muted}; cursor: pointer; }
+.sbk-seg button[aria-pressed="true"] { background: ${C.ink} !important; color: ${C.cream} !important; }
+@media (max-width: 900px) {
+  .sbk-kpis { grid-template-columns: 1fr 1fr; }
+  .sbk-kpis > div + div { border-left: none; padding-left: 0; }
+  .sbk-grid { grid-template-columns: 1fr; gap: 28px; }
+  .sbk-row { grid-template-columns: 1fr 1fr 1fr; }
+  .sbk-row > :nth-child(n+4) { grid-column: span 1; }
+  .sbk-row > :last-child { grid-column: 1 / -1; }
+  .sbk-head { display: none !important; }
+  .sbk-big { font-size: 21px !important; }
+  .sbk-kpis > div:first-child { grid-column: 1 / -1; }
+}
+`;
+
+const STATUS = {
+  room: { label: 'Room', color: C.good },
+  ok: { label: 'OK', color: C.cap },
+  short: { label: 'Closer than code', color: C.bad },
+  unknown: { label: '—', color: C.muted },
+  info: { label: '', color: C.muted }
+};
+
+function LotDrawing({ r, labels = true }) {
+  const d = r.drawing;
+  if (!d) return null;
+  const { lotRect } = d;
+  const W = 440; const H = 560; const pad = 46;
+  const lotW = lotRect.rMax - lotRect.rMin; const lotD = lotRect.vMax - lotRect.vMin;
+  const s = Math.min((W - pad * 2) / lotW, (H - pad * 2 - 28) / lotD);
+  const ox = (W - lotW * s) / 2; const oy = pad;
+  // street at the bottom: v = 0 at the bottom edge
+  const X = (rr) => ox + (rr - lotRect.rMin) * s;
+  const Y = (vv) => oy + (lotRect.vMax - vv) * s;
+  const path = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.r).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ') + ' Z';
+  const env = r.envelope;
+  const hr = d.houseRect;
+  const m = r.measured || {};
+  const req = r.required || {};
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: `${W}px`, display: 'block' }} role="img" aria-label="Lot plan with setbacks and the house">
+      <defs>
+        <pattern id="sbk-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" stroke={C.burgundy} strokeWidth="1" opacity=".35" />
+        </pattern>
+      </defs>
+      <path d={path(d.lot)} fill="#FFFFFF" stroke={C.ink} strokeWidth="1.2" />
+      {env && env.valid && (
+        <rect x={X(env.rMin)} y={Y(env.vMax)} width={(env.rMax - env.rMin) * s} height={(env.vMax - env.vMin) * s} fill={C.blue} fillOpacity=".35" stroke={C.blueLine} strokeDasharray="5 4" />
+      )}
+      {env && env.valid && hr && r.room?.behind > 0 && (
+        <rect x={X(env.rMin)} y={Y(env.vMax)} width={(env.rMax - env.rMin) * s} height={r.room.behindDepth * s} fill="url(#sbk-hatch)" />
+      )}
+      {d.accessory.map((a, i) => <path key={i} d={path(a)} fill="#8C7F76" fillOpacity=".55" />)}
+      {d.house && <path d={path(d.house)} fill={C.brown} />}
+      {hr && (
+        <text x={X((hr.rMin + hr.rMax) / 2)} y={Y((hr.vMin + hr.vMax) / 2) + 4} fill={C.cream} fontSize="10.5" letterSpacing="1.4" textAnchor="middle">HOUSE {Math.round(r.houseFootprintSqft || 0).toLocaleString('en-US')} SF</text>
+      )}
+      {r.room?.behind > 0 && env?.valid && (
+        <text x={X((env.rMin + env.rMax) / 2)} y={Y(env.vMax) + (r.room.behindDepth * s) / 2 + 4} fill={C.burgundy} fontSize="10.5" letterSpacing="1.4" textAnchor="middle">ROOM BEHIND ≈ {Math.round(r.room.behind).toLocaleString('en-US')} SF</text>
+      )}
+      {/* street */}
+      <rect x={X(lotRect.rMin)} y={Y(lotRect.vMin) + 6} width={lotW * s} height="22" fill={C.soft} />
+      <text x={X((lotRect.rMin + lotRect.rMax) / 2)} y={Y(lotRect.vMin) + 21} fill={C.cap} fontSize="10" letterSpacing="2" textAnchor="middle">STREET</text>
+      {r.waterfront && <text x={X((lotRect.rMin + lotRect.rMax) / 2)} y={Y(lotRect.vMax) - 8} fill={C.blueLine} fontSize="10" letterSpacing="2" textAnchor="middle">WATER</text>}
+      {labels && hr && (
+        <g fontSize="10" fill={C.burgundy}>
+          <line x1={X((hr.rMin + hr.rMax) / 2)} y1={Y(lotRect.vMin)} x2={X((hr.rMin + hr.rMax) / 2)} y2={Y(hr.vMin)} stroke={C.burgundy} strokeDasharray="2 3" />
+          <text x={X((hr.rMin + hr.rMax) / 2) + 5} y={(Y(lotRect.vMin) + Y(hr.vMin)) / 2 + 3}>{ft(m.front)}</text>
+          <line x1={X((hr.rMin + hr.rMax) / 2)} y1={Y(hr.vMax)} x2={X((hr.rMin + hr.rMax) / 2)} y2={Y(lotRect.vMax)} stroke={C.burgundy} strokeDasharray="2 3" />
+          <text x={X((hr.rMin + hr.rMax) / 2) + 5} y={Y(lotRect.vMax) + 14}>{ft(m.rear)}</text>
+          <text x={X(lotRect.rMin) + 3} y={Y(hr.vMin) + 14}>{ft(m.left)}</text>
+          <text x={X(lotRect.rMax) - 3} y={Y(hr.vMin) + 14} textAnchor="end">{ft(m.right)}</text>
+        </g>
+      )}
+      {labels && req.front != null && (
+        <g fontSize="10" fill={C.blueLine}>
+          <text x={X(lotRect.rMax) + 4} y={Y(req.front / 2) + 3}>{req.front} ft</text>
+          <text x={X(lotRect.rMax) + 4} y={Y(lotRect.vMax - req.rear / 2) + 3}>{req.rear} ft</text>
+        </g>
+      )}
+      <text x={X((lotRect.rMin + lotRect.rMax) / 2)} y={oy - 26} fill={C.cap} fontSize="10" letterSpacing="1.5" textAnchor="middle">{Math.round(lotW)} FT</text>
+      <text x={ox - 14} y={Y((lotRect.vMin + lotRect.vMax) / 2)} fill={C.cap} fontSize="10" letterSpacing="1.5" textAnchor="middle" transform={`rotate(-90 ${ox - 14} ${Y((lotRect.vMin + lotRect.vMax) / 2)})`}>{Math.round(lotD)} FT</text>
+    </svg>
+  );
+}
+
+export default function SetbacksSection({
+  property,
+  siteData,
+  countyData,
+  plannedAddSqft = 0,
+  onGoToTab
+}) {
+  const [geom, setGeom] = useState(null);
+  const [state, setState] = useState('idle'); // idle | loading | ready | error
+  const [error, setError] = useState('');
+  const [frontIndex, setFrontIndex] = useState(null);
+  const [waterfront, setWaterfront] = useState(null);
+  const [corner, setCorner] = useState(null);
+  const [showSurvey, setShowSurvey] = useState(false);
+  const [survey, setSurvey] = useState({ front: '', rear: '', left: '', right: '' });
+
+  const lat = Number(property?.lat);
+  const lng = Number(property?.lng);
+
+  useEffect(() => {
+    setGeom(null); setFrontIndex(null); setWaterfront(null); setCorner(null);
+    setSurvey({ front: '', rear: '', left: '', right: '' });
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) { setState('error'); setError('This property has no map location yet.'); return undefined; }
+    let alive = true;
+    setState('loading');
+    fetchSiteGeometry({ lat, lng })
+      .then((g) => { if (alive) { setGeom(g); setState('ready'); } })
+      .catch((e) => { if (alive) { setError(e.message || 'The map services didn\u2019t answer.'); setState('error'); } });
+    return () => { alive = false; };
+  }, [property?.id, lat, lng]);
+
+  const zd = siteData?.zoningData || {};
+  const municipality = zd.municipality || property?.municipality || countyData?.municipality || null;
+  const zoningCode = zd.zoning_code || property?.zoning_code || null;
+  const subdivision = countyData?.subdivision_name || property?.subdivision_name || property?.subdivision || null;
+  const rules = useMemo(() => resolveRules({ municipality, zoningCode, subdivision }), [municipality, zoningCode, subdivision]);
+  const lotSqftFallback = countyData?.land_sqft || property?.land_sqft || property?.lot_sqft || null;
+
+  const r = useMemo(() => computeSetbacks({
+    lot: geom?.lot || null,
+    buildings: geom?.buildings || [],
+    neighbours: geom?.neighbours || [],
+    addressPt: geom?.addressPt || null,
+    rules: rules?.covered ? rules : null,
+    lotSqftFallback,
+    livingSqft: Number(property?.sqft) || null,
+    options: { frontIndex, waterfront, corner, survey, plannedAddSqft }
+  }), [geom, rules, lotSqftFallback, property?.sqft, frontIndex, waterfront, corner, survey, plannedAddSqft]);
+
+  const spec = [
+    municipality,
+    zoningCode && `${zoningCode}${rules?.covered ? ` ${rules.name.toLowerCase()}` : ''}`,
+    subdivision && subdivision.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
+    r.lotSqft && `Lot ${sf(r.lotSqft)}${r.lotWidth ? ` (${r.lotWidth} × ${r.lotDepth} ft)` : ''}`,
+    r.hasGeometry && (r.corner ? 'Corner lot' : 'Interior lot'),
+    r.hasGeometry && (r.waterfront ? 'Backs onto water' : 'Not on the water')
+  ].filter(Boolean).join(' · ');
+
+  const fitColor = r.addition?.fit === 'fits' ? C.good : r.addition?.fit === 'up' ? C.warn : C.bad;
+  const codeUrl = rules?.codeUrl || zd.code_url || null;
+
+  return (
+    <section className="sbk" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, padding: '26px 26px 22px', marginBottom: '22px' }}>
+      <style>{CSS}</style>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '16px', flexWrap: 'wrap' }}>
+        <h3 className="sbk-h" style={{ fontSize: '26px' }}>Setbacks &amp; buildable area</h3>
+        <div style={{ display: 'flex', gap: '20px' }}>
+          <button type="button" className="sbk-link" onClick={() => setShowSurvey((v) => !v)}>{showSurvey ? 'Hide survey' : 'Enter survey distances'}</button>
+          {codeUrl && <a className="sbk-link" href={codeUrl} target="_blank" rel="noopener noreferrer">Open city code</a>}
+        </div>
+      </div>
+      {spec && <p className="sbk-cap" style={{ margin: '10px 0 0', lineHeight: 1.6 }}>{spec}</p>}
+
+      {!rules?.covered && (
+        <p style={{ margin: '16px 0 0', padding: '12px 14px', background: C.cream, fontSize: '13.5px', fontWeight: 300, color: C.text, lineHeight: 1.6 }}>
+          {!zoningCode
+            ? 'Zoning for this parcel hasn\u2019t loaded yet. Once it does, the setbacks fill in here.'
+            : `${zoningCode}${municipality ? ` in ${municipality}` : ''} isn\u2019t in the setbacks library yet. The lot and house measurements below still work; check the required setbacks in the city code.`}
+        </p>
+      )}
+
+      {/* Headline */}
+      {rules?.covered && (
+        <div className="sbk-kpis" style={{ marginTop: '20px' }}>
+          <div>
+            <div className="sbk-cap">You can still add</div>
+            <div className="sbk-big" style={{ fontSize: '28px', fontWeight: 200, marginTop: '6px' }}>
+              {r.groundRoomSqft != null ? `≈ ${sf(r.groundRoomSqft)} on the ground` : state === 'loading' ? 'Measuring the lot…' : '—'}
+            </div>
+            <div style={{ fontSize: '12.5px', color: C.muted, marginTop: '4px', lineHeight: 1.5 }}>
+              {r.groundRoomSqft != null
+                ? `${r.groundLimitedBy === 'coverage' ? 'limited by lot coverage' : 'inside the setbacks'}${r.floorRoomSqft != null ? ` · up to ${sf(r.floorRoomSqft)} of floor area with a second story` : ''}`
+                : r.floorRoomSqft != null ? `Up to ${sf(r.floorRoomSqft)} of floor area under the FAR limit` : ''}
+            </div>
+          </div>
+          <div>
+            <div className="sbk-cap">Planned addition</div>
+            {r.addition ? (
+              <>
+                <div style={{ fontSize: '20px', fontWeight: 300, marginTop: '8px' }}>{sf(r.addition.sqft)}</div>
+                <div style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: fitColor, marginTop: '4px' }}>{r.addition.where || 'Needs the lot outline'}</div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: '15px', fontWeight: 300, marginTop: '10px', color: C.text }}>None yet</div>
+                <button type="button" className="sbk-link" style={{ marginTop: '6px' }} onClick={() => onGoToTab && onGoToTab('deal')}>Plan one in Deal</button>
+              </>
+            )}
+          </div>
+          <div>
+            <div className="sbk-cap">Coverage {r.addition ? 'after' : 'today'}</div>
+            <div style={{ fontSize: '20px', fontWeight: 300, marginTop: '8px' }}>{pct(r.addition?.coverageAfter ?? r.coveragePct)}</div>
+            <div style={{ fontSize: '12px', color: C.muted, marginTop: '4px' }}>{r.band ? `of ${pct(r.band.coverage)} allowed` : '—'}</div>
+          </div>
+          <div>
+            <div className="sbk-cap">Confidence</div>
+            <div style={{ fontSize: '20px', fontWeight: 300, marginTop: '8px', textTransform: 'capitalize' }}>{r.confidence}</div>
+            <div style={{ fontSize: '12px', color: C.muted, marginTop: '4px' }}>
+              {r.measuredFrom === 'survey' ? 'from your survey' : r.hasGeometry ? 'outline from aerial map, ±2 ft' : 'no outline yet'}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showSurvey && (
+        <div style={{ marginTop: '18px', padding: '14px 16px', background: C.cream }}>
+          <div className="sbk-cap" style={{ marginBottom: '10px' }}>Distances from the survey, house to lot line (ft)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px' }}>
+            {['front', 'rear', 'left', 'right'].map((k) => (
+              <label key={k}>
+                <span className="sbk-cap" style={{ display: 'block', marginBottom: '6px' }}>{k === 'left' ? 'Left side' : k === 'right' ? 'Right side' : k}</span>
+                <input inputMode="decimal" placeholder={r.measured?.[k] != null && r.measuredFrom !== 'survey' ? String(Math.round(r.measured[k] * 10) / 10) : ''} value={survey[k]} onChange={(e) => setSurvey((s) => ({ ...s, [k]: e.target.value.replace(/[^\d.]/g, '') }))} />
+              </label>
+            ))}
+          </div>
+          <p style={{ margin: '10px 0 0', fontSize: '12px', color: C.muted }}>Left and right as seen from the street. Leave a box empty to keep the map measurement.</p>
+        </div>
+      )}
+
+      <div className="sbk-grid" style={{ marginTop: '24px' }}>
+        {/* Plan */}
+        <div>
+          {state === 'loading' && <p style={{ fontSize: '13.5px', fontWeight: 300, color: C.muted }}>Reading the lot lines and the house outline…</p>}
+          {state === 'error' && (
+            <p style={{ fontSize: '13.5px', fontWeight: 300, color: C.text, lineHeight: 1.6 }}>
+              {error} The rules and the coverage numbers still apply; enter the survey distances to measure the house.
+            </p>
+          )}
+          {state === 'ready' && r.drawing && <LotDrawing r={r} />}
+          {state === 'ready' && r.drawing && (
+            <>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11.5px', color: C.cap, marginTop: '6px' }}>
+                <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.brown, verticalAlign: '-1px' }} /> House today</span>
+                <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.blue, border: `1px dashed ${C.blueLine}`, verticalAlign: '-1px' }} /> Where you can build</span>
+                {r.accessoryCount > 0 && <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.muted, verticalAlign: '-1px' }} /> Other structures</span>}
+              </div>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', marginTop: '16px' }}>
+                <button type="button" className="sbk-link" onClick={() => setFrontIndex(((r.frontIndex ?? 0) + 1) % (r.edgeCount || 1))}>Wrong front? Turn the lot</button>
+                <div className="sbk-seg" role="group" aria-label="Backs onto water">
+                  <button type="button" aria-pressed={!r.waterfront} onClick={() => setWaterfront(false)}>Dry lot</button>
+                  <button type="button" aria-pressed={r.waterfront} onClick={() => setWaterfront(true)}>On the water</button>
+                </div>
+                <div className="sbk-seg" role="group" aria-label="Corner lot">
+                  <button type="button" aria-pressed={!r.corner} onClick={() => setCorner(false)}>Interior</button>
+                  <button type="button" aria-pressed={r.corner} onClick={() => setCorner(true)}>Corner</button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Required vs today */}
+        <div>
+          <h4 className="sbk-h" style={{ fontSize: '18px' }}>Required vs. today</h4>
+          {rules?.covered ? (
+            <>
+              <div className="sbk-row sbk-head sbk-cap" style={{ borderTop: 'none', paddingTop: '14px' }}>
+                <span>Rule</span><span>Code requires</span><span>Today</span><span>Status</span><span>Margin</span><span>Note</span>
+              </div>
+              {r.rows.map((row) => {
+                const st = STATUS[row.status] || STATUS.unknown;
+                const isArea = row.key === 'coverage' || row.key === 'far';
+                const need = row.key === 'height' ? `${row.need} ft` : isArea ? `${row.key === 'far' ? row.pct : pct(row.pct)} · ${sf(row.need)}` : ft(row.need);
+                const have = row.key === 'height' ? (property?.stories ? `${property.stories} story` : '—') : isArea ? sf(row.have) : ft(row.have);
+                const margin = row.margin == null ? '' : isArea ? `${sf(Math.abs(row.margin))} ${row.margin >= 0 ? 'more' : 'over'}` : `${ft(Math.abs(row.margin))} ${row.margin >= 0 ? 'to spare' : 'short'}`;
+                return (
+                  <div key={row.key} className="sbk-row">
+                    <span style={{ fontWeight: 400 }}>{row.label}</span>
+                    <span>{need}</span>
+                    <span>{have}</span>
+                    <span style={{ color: st.color, fontSize: '10.5px', letterSpacing: '.14em', textTransform: 'uppercase' }}>{st.label}</span>
+                    <span>{margin}</span>
+                    <span style={{ color: C.muted, fontSize: '12px' }}>{row.note}</span>
+                  </div>
+                );
+              })}
+              <div style={{ borderTop: `1px solid ${C.line}` }} />
+            </>
+          ) : (
+            <p style={{ fontSize: '13.5px', fontWeight: 300, color: C.text, marginTop: '12px' }}>
+              {r.hasGeometry && r.measured?.front != null
+                ? `Measured today: front ${ft(r.measured.front)}, rear ${ft(r.measured.rear)}, left ${ft(r.measured.left)}, right ${ft(r.measured.right)}.`
+                : 'No measurements yet.'}
+            </p>
+          )}
+
+          {r.warnings.length > 0 && (
+            <>
+              <h4 className="sbk-h" style={{ fontSize: '18px', marginTop: '28px' }}>Watch for</h4>
+              <div style={{ marginTop: '8px' }}>
+                {r.warnings.map((w) => (
+                  <div key={w} style={{ padding: '9px 0', borderTop: `1px solid ${C.line}`, fontSize: '13px', fontWeight: 300, lineHeight: 1.55, color: C.text }}>{w}</div>
+                ))}
+                <div style={{ borderTop: `1px solid ${C.line}` }} />
+              </div>
+            </>
+          )}
+
+          <p style={{ fontSize: '11.5px', color: C.muted, margin: '18px 0 0', lineHeight: 1.6 }}>
+            {rules?.covered ? `Rules: ${rules.codeName} ${rules.section}, ${rules.code} table, checked ${new Date(`${rules.checked}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. ` : ''}
+            Lot lines: Florida Department of Revenue statewide parcel map. House outline: FEMA USA Structures footprints (traced from imagery, ±2 ft).
+            Estimates for analysis only: confirm with a survey and the city zoning desk before you count on the space.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

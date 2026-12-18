@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import AddressAutocomplete from './AddressAutocomplete.jsx';
 import UnderwritePanel from './UnderwritePanel.jsx';
 import BestMoveSection from './BestMoveSection.jsx';
+import SetbacksSection from './SetbacksSection.jsx';
 import FormattedNumberInput from './FormattedNumberInput.jsx';
 import InvestorMap from './InvestorMap.jsx';
 import CountyRecordCard from './CountyRecordCard.jsx';
@@ -5103,6 +5104,26 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                     style={{ display: activeTab === 'site' ? 'block' : 'none' }}
                   >
                     {/* Site & Zoning Card (FEMA Flood Zone & Constraints) */}
+                    {activeTab === 'site' && (
+                      <SectionErrorBoundary
+                        section="setbacks(property)"
+                        label="Setbacks & buildable area"
+                        resetKey={activeProperty?.id}
+                      >
+                        <SetbacksSection
+                          property={activeProperty}
+                          siteData={siteData}
+                          countyData={countyData}
+                          plannedAddSqft={
+                            underwriteSummary?.strategyInputs?.live_in?.additionsPlan?.addedSqft
+                            || underwriteSummary?.strategyInputs?.flip?.additionsPlan?.addedSqft
+                            || 0
+                          }
+                          onGoToTab={(tabId) => handleSelectTab(tabId)}
+                        />
+                      </SectionErrorBoundary>
+                    )}
+
                     <SiteZoningCard
                       property={activeProperty}
                       onPropertyUpdate={(updated) => {
