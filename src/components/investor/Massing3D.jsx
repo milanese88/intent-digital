@@ -15,7 +15,7 @@ const C = { ink: '#1B130D', cap: '#6B5443', muted: '#8C7F76', line: '#E4DDD3', b
 const F = "'Inter Tight', 'Inter', sans-serif";
 
 const CSS = `
-.m3 { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 360px; background: linear-gradient(#8fb6da 0%, #c9dcec 38%, #e6edf0 62%); overflow: hidden; border: 1px solid ${C.line}; font-family: ${F}; }
+.m3 { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 360px; max-height: 600px; background: linear-gradient(#8fb6da 0%, #c9dcec 38%, #e6edf0 62%); overflow: hidden; border: 1px solid ${C.line}; font-family: ${F}; }
 .m3 canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; touch-action: none; }
 .m3 canvas:active { cursor: grabbing; }
 .m3-bar { position: absolute; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -64,7 +64,7 @@ export default function Massing3D({ r, geom, rules, plannedAddSqft = 0, stories 
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xe3ebef, model.span * 3.2, model.span * 9);
     const cam = new THREE.PerspectiveCamera(30, 1, 1, model.span * 20);
-    const target = new THREE.Vector3(model.center.x, 6, model.center.z);
+    const target = new THREE.Vector3(model.center.x, 3, model.center.z - 4);
 
     scene.add(new THREE.HemisphereLight(0xeaf2fb, 0xb9b39a, 1.25));
     const sun = new THREE.DirectionalLight(0xfff4e2, 2.2);
@@ -207,9 +207,9 @@ export default function Massing3D({ r, geom, rules, plannedAddSqft = 0, stories 
 
     // camera presets
     const placements = {
-      street: [model.center.x + model.span * 0.8, model.span * 0.36, model.center.z + model.span * 1.15],
-      side: [model.center.x + model.span * 1.5, model.span * 0.32, model.center.z - model.span * 0.1],
-      rear: [model.center.x - model.span * 0.7, model.span * 0.36, model.center.z - model.span * 1.25],
+      street: [model.center.x + model.span * 0.68, model.span * 0.5, model.center.z + model.span * 1.12],
+      side: [model.center.x + model.span * 1.35, model.span * 0.42, model.center.z - model.span * 0.05],
+      rear: [model.center.x - model.span * 0.6, model.span * 0.5, model.center.z - model.span * 1.15],
       top: [model.center.x, model.span * 2.4, model.center.z + 0.01]
     };
     const controls = new OrbitControls(cam, renderer.domElement);
