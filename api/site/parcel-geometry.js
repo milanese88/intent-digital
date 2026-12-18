@@ -59,7 +59,8 @@ async function discover() {
       name: external.name,
       parcels: parcels ? { id: parcels.id, folioField: parcels.fields.find((f) => /^FOLIO$/i.test(f)) || 'FOLIO' } : null,
       buildings: layers.find((l) => /build|footprint|struct/i.test(l.name) && /Polygon/i.test(l.geometryType || '')) || null,
-      driveways: layers.find((l) => /drive|pavement|paved/i.test(l.name)) || null
+      driveways: layers.find((l) => /drive|pavement|paved/i.test(l.name)) || null,
+      zoning: layers.find((l) => /zoning/i.test(l.name) && /Polygon/i.test(l.geometryType || '')) || null
     };
   }
   if (basemap) {
@@ -68,7 +69,8 @@ async function discover() {
       name: basemap.name,
       streets: layers.find((l) => /^all_?streets$/i.test(l.name)) || layers.find((l) => /street/i.test(l.name) && /Polyline/i.test(l.geometryType || '')) || null,
       buildings: layers.find((l) => /build|footprint/i.test(l.name) && /Polygon/i.test(l.geometryType || '')) || null,
-      driveways: layers.find((l) => /drive|pavement|paved/i.test(l.name) && /Polygon|Polyline/i.test(l.geometryType || '')) || null
+      driveways: layers.find((l) => /drive|pavement|paved/i.test(l.name) && /Polygon|Polyline/i.test(l.geometryType || '')) || null,
+      zoning: layers.find((l) => /zoning/i.test(l.name) && /Polygon/i.test(l.geometryType || '')) || null
     };
   }
   if (aerial) value.aerial = { name: aerial.name, type: aerial.type, year: yearOf(aerial.name) || null };
@@ -164,7 +166,34 @@ export default async function handler(req, res) {
     const buildings = bdFeats ? bdFeats.map(ringOf).filter(Boolean) : null;
     const driveways = dwFeats ? dwFeats.flatMap(pathsOf).filter(Boolean) : null;
 
-    // 3. Newest county aerial (MapServer export works for tiled and dynamic services)
+    // 3. Zoning from the county's countywide "City Zoning Codes" layer (backup for the city maps)
+    let zoning = null;
+    const zLayer = cat.external.zoning ? { svc: cat.external.name, layer: cat.external.zoning } : (cat.basemap?.zoning ? { svc: cat.basemap.name, layer: cat.basemap.zoning } : null);
+    if (zLayer) {
+      const xs = lot.map((p) => p[0]); const ys = lot.map((p) => p[1]);
+      const cx = xs.reduce((a, b) => a + b, 0) / xs.length; const cy = ys.reduce((a, b) => a + b, 0) / ys.length;
+      const zf = await safe(() => query(zLayer.svc, zLayer.layer.id, {
+        geometry: `${cx},${cy}`, geometryType: 'esriGeometryPoint', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', returnGeometry: 'false'
+      }));
+      const attrs = zf?.[0]?.attributes || null;
+      if (attrs) {
+        const keys = Object.keys(attrs);
+        const pick = (re) => keys.find((k) => re.test(k) && attrs[k] != null && String(attrs[k]).trim() !== '');
+        const codeKey = pick(/^(ZONING|ZONE|ZONE_?CODE|ZONECLASS|ZONING_?CODE|ZONE_?CLASS|CODE)$/i) || pick(/zon/i);
+        const descKey = pick(/desc|name/i);
+        const cityKey = pick(/city|muni|jurisd/i);
+        if (codeKey) {
+          zoning = {
+            code: String(attrs[codeKey]).trim(),
+            description: descKey && descKey !== codeKey ? String(attrs[descKey]).trim() : null,
+            city: cityKey ? String(attrs[cityKey]).trim() : null,
+            layer: zLayer.layer.name
+          };
+        }
+      }
+    }
+
+    // 4. Newest county aerial (MapServer export works for tiled and dynamic services)
     const aerial = cat.aerial
       ? {
         year: cat.aerial.year,
@@ -183,6 +212,7 @@ export default async function handler(req, res) {
       streets,
       buildings,        // null when the county doesn't publish building outlines
       driveways,        // null when the county doesn't publish driveways
+      zoning,           // { code, description, city, layer } from the county zoning layer, or null
       aerial
     });
   } catch (err) {

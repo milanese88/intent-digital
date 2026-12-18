@@ -166,7 +166,9 @@ export default async function handler(req, res) {
     const isZoningCached = (now - zoningCheckedTime) < (90 * 24 * 60 * 60 * 1000);
 
     // If cached within 90 days and not forced to refresh, return cached
-    if (cachedRow && isZoningCached && !forceRefresh) {
+    // Only trust a cached answer that actually found a zoning code (or one typed in by hand);
+    // an empty result means an earlier lookup failed, so try the city map again.
+    if (cachedRow && isZoningCached && !forceRefresh && (cachedRow.zoning_code || cachedRow.zoning_source === 'manual')) {
       return res.status(200).json({
         available: !!cachedRow.zoning_code,
         municipality,

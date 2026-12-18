@@ -160,7 +160,7 @@ export async function fetchSiteGeometry({ lat, lng, parcelId = null, county = nu
     throw new Error('This property has no map location yet.');
   }
   const folio = String(parcelId || '').replace(/\D/g, '');
-  const key = `site-geom-v4:${folio || ''}:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+  const key = `site-geom-v5:${folio || ''}:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
   try {
     const cached = sessionStorage.getItem(key);
     if (cached) return JSON.parse(cached);
@@ -207,6 +207,7 @@ export async function fetchSiteGeometry({ lat, lng, parcelId = null, county = nu
           streetNames,
           addressPt: { x: 0, y: 0 },
           countyAerial: c.aerial || null,
+          countyZoning: c.zoning || null,
           sources: { parcels: c.source, buildings: buildingsSource, streets: c.streets?.length ? c.source : 'OpenStreetMap', services: c.services },
           fromCounty: true,
           buildingsError,

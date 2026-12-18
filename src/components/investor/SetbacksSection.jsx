@@ -218,8 +218,11 @@ export default function SetbacksSection({
   }, [property?.id, lat, lng]);
 
   const zd = siteData?.zoningData || {};
-  const municipality = zd.municipality || property?.municipality || countyData?.municipality || null;
-  const zoningCode = zd.zoning_code || property?.zoning_code || null;
+  const cz = geom?.countyZoning || null;
+  const titleCase = (t) => (t ? String(t).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : t);
+  const municipality = zd.municipality || property?.municipality || countyData?.municipality || titleCase(cz?.city) || null;
+  const zoningCode = zd.zoning_code || property?.zoning_code || cz?.code || null;
+  const zoningFromCounty = !zd.zoning_code && !property?.zoning_code && Boolean(cz?.code);
   const subdivision = countyData?.subdivision_name || property?.subdivision_name || property?.subdivision || null;
   const rules = useMemo(() => resolveRules({ municipality, zoningCode, subdivision }), [municipality, zoningCode, subdivision]);
   const lotSqftFallback = countyData?.land_sqft || property?.land_sqft || property?.lot_sqft || null;
@@ -264,7 +267,9 @@ export default function SetbacksSection({
       {!rules?.covered && (
         <p style={{ margin: '16px 0 0', padding: '12px 14px', background: C.cream, fontSize: '13.5px', fontWeight: 300, color: C.text, lineHeight: 1.6 }}>
           {!zoningCode
-            ? `${municipality ? `${municipality} doesn\u2019t publish its zoning as an online map we can read, so` : 'For this parcel'} the zoning code can\u2019t load on its own. Type it in the Zoning card below (from the city\u2019s zoning map) and the setbacks fill in here.`
+            ? (state === 'loading'
+              ? 'Looking up the zoning\u2026'
+              : 'The zoning code didn\u2019t load from the city or county map for this parcel. Type it in the Zoning card below (from the city\u2019s zoning map) and the setbacks fill in here.')
             : `${zoningCode}${municipality ? ` in ${municipality}` : ''} isn\u2019t in the setbacks library yet. The lot and house measurements below still work; check the required setbacks in the city code.`}
         </p>
       )}
@@ -419,6 +424,7 @@ export default function SetbacksSection({
           )}
 
           <p style={{ fontSize: '11.5px', color: C.muted, margin: '18px 0 0', lineHeight: 1.6 }}>
+            {zoningFromCounty ? `Zoning ${zoningCode} from the county\u2019s ${cz.layer || 'zoning'} layer; confirm it on the city map. ` : ''}
             {rules?.covered ? `Rules: ${rules.codeName} ${rules.section}, ${rules.code} table, checked ${new Date(`${rules.checked}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. ` : ''}
             {geom?.fromCounty
               ? `Lot lines and streets: Broward County Property Appraiser map (folio ${property?.parcel_id}). Building outlines: ${geom.sources?.buildings || 'FEMA USA Structures'}${geom.sources?.buildings === 'FEMA USA Structures' ? ' (traced from imagery, ±2 ft)' : ''}. `
