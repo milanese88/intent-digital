@@ -29,6 +29,7 @@ import SectionErrorBoundary from '../ui/SectionErrorBoundary.jsx';
 import FlipBuildFinder from './FlipBuildFinder.jsx';
 import OpportunityMap from './OpportunityMap.jsx';
 import ShareSheet from './ShareSheet.jsx';
+import PropertyAssistant from './PropertyAssistant.jsx';
 import DeveloperStudies from './DeveloperStudies.jsx';
 import {
   computeAppraisalGrid,
@@ -307,6 +308,7 @@ function resolvePropertyTabFromSearch(searchStr) {
 
 export default function InvestorStudio({ setActiveDashboardTab, navigateTo, partner = null }) {
   const [properties, setProperties] = useState([]);
+  const [assistantOpen, setAssistantOpen] = useState(false); // "Ask about this property" panel
   const [shareSheet, setShareSheet] = useState(null); // { property, headline } while the Share panel is open
   const isMobile = useIsMobile();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
@@ -3170,6 +3172,15 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           {designLoading ? 'Opening...' : 'Design this property \u2192'}
                         </Button>
 
+                        {/* ASK: Claude answers from this property's analysis only */}
+                        <Button
+                          variant="secondary"
+                          title="Ask questions about this property"
+                          onClick={() => setAssistantOpen(true)}
+                        >
+                          Ask about this property
+                        </Button>
+
                         {/* SHARE: private phone link */}
                         <Button
                           variant="secondary"
@@ -3217,6 +3228,56 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                         >
                           Export PDF
                         </Button>
+
+                        <PropertyAssistant
+                          open={assistantOpen}
+                          onClose={() => setAssistantOpen(false)}
+                          property={activeProperty}
+                          headline={{
+                            refPrice: refPriceNum || null,
+                            refLabel: String(activePricing.headerPriceLabel || 'List price'),
+                            estValue: estCurrentValRaw ? Math.round(estCurrentValRaw) : null,
+                            estRangeText: rangeText && !/^Add/.test(rangeText) ? rangeText : null,
+                            estVsRefPct: estVsRefDiffPct,
+                            cashNeeded: underwriteSummary?.results?.cashToClose?.liquidCashNeeded != null ? Math.round(cashNeeded) : null,
+                            monthlyPayment: totalPiti != null ? Math.round(totalPiti) : null,
+                            strategy: activeStrategy,
+                            resultLabel: kpi5Label ? kpi5Label.charAt(0) + kpi5Label.slice(1).toLowerCase() : null,
+                            resultValue: kpi5Value,
+                            resultSub: kpi5Sub,
+                            verdict: verdictSentence || null
+                          }}
+                          strategyInputs={underwriteSummary?.strategyInputs}
+                          profile={buyingProfile}
+                          comps={includedComps}
+                          asIsGrid={appraisalAsIsGrid}
+                          arvGrid={hasRenovationBudget ? appraisalArvGrid : null}
+                          appraisalAsIs={appraisalAsIsGrid?.reconciledValue || rawCompValue || null}
+                          appraisalArv={hasRenovationBudget ? (appraisalArvGrid?.reconciledValue || null) : null}
+                          usedCompCount={appraisalAsIsGrid?.usedComps?.length ?? includedComps.length}
+                          market={zipMarketSummary}
+                          isSFHA={isSFHA}
+                          floodZone={floodZone}
+                          zoning={siteData?.zoningData || (activeProperty.zoning_code ? { zoning_code: activeProperty.zoning_code } : null)}
+                          showToast={showToast}
+                          onSaveNote={async (note) => {
+                            const propId = activeProperty.id;
+                            const prevNotes = String(activeProperty.notes || '').trim();
+                            const notes = prevNotes ? `${prevNotes}\n\n${note}` : note;
+                            try {
+                              const res = await fetch('/api/investor/properties', {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ id: propId, notes })
+                              });
+                              if (!res.ok) return false;
+                              setProperties((prev) => prev.map((p) => (p.id === propId ? { ...p, notes } : p)));
+                              return true;
+                            } catch (e) {
+                              return false;
+                            }
+                          }}
+                        />
 
                         {shareSheet && (
                           <ShareSheet

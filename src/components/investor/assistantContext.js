@@ -1,0 +1,261 @@
+/*
+ * Builds the compact fact sheet the property assistant answers from.
+ * Only what the Studio already shows for this property goes in: no guesses,
+ * no empty fields, rounded numbers, short lists. Each top-level key is a
+ * "section" the answer can name as its source.
+ */
+
+export const ASSISTANT_SECTIONS = {
+  property: 'Property',
+  headline: 'Deal summary',
+  best_move: 'Best move',
+  comps: 'Comps',
+  appraisal: 'Appraisal',
+  market: 'Market',
+  flood: 'Flood',
+  zoning: 'Site & zoning',
+  deal: 'Deal inputs',
+  buyer: 'Your buying profile'
+};
+
+const num = (v) => {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const round = (v, step = 1) => {
+  const n = num(v);
+  return n == null ? null : Math.round(n / step) * step;
+};
+const text = (v, max = 240) => {
+  if (v == null) return null;
+  const s = String(v).replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+};
+
+/** Drops null/empty values (recursively) so the sheet only holds facts. */
+export function compact(value, depth = 0) {
+  if (depth > 5) return undefined;
+  if (value == null) return undefined;
+  if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 100) / 100 : undefined;
+  if (typeof value === 'string') return text(value, 400) ?? undefined;
+  if (typeof value === 'boolean') return value;
+  if (Array.isArray(value)) {
+    const out = value.map((v) => compact(v, depth + 1)).filter((v) => v !== undefined);
+    return out.length ? out : undefined;
+  }
+  if (typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v === 'function') continue;
+      const c = compact(v, depth + 1);
+      if (c !== undefined) out[k] = c;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+  return undefined;
+}
+
+function pickProperty(p = {}) {
+  return {
+    address: text(p.address),
+    city: text(p.city),
+    state: text(p.state),
+    zip: text(p.zip),
+    county: text(p.county || p.parcel_county),
+    folio: text(p.parcel_id),
+    subdivision: text(p.subdivision || p.subject_details?.subdivision),
+    property_type: text(p.property_type),
+    units: num(p.units),
+    beds: num(p.beds),
+    baths: num(p.baths),
+    living_sqft: num(p.sqft),
+    lot_sqft: num(p.lot_sqft),
+    year_built: num(p.year_built),
+    list_price: round(p.list_price),
+    status: text(p.status),
+    condition: text(p.condition),
+    roof_year: num(p.roof_year),
+    has_hoa: p.has_hoa == null ? null : Boolean(p.has_hoa),
+    hoa_monthly: round(p.hoa_monthly),
+    pool: p.pool == null ? null : Boolean(p.pool),
+    waterfront: p.waterfront == null ? null : Boolean(p.waterfront),
+    my_notes: text(p.notes, 600)
+  };
+}
+
+function pickComps(comps = []) {
+  return (comps || []).slice(0, 12).map((c) => ({
+    address: text(c.address, 80),
+    sold_price: round(c.sold_price),
+    sold_date: text(c.sold_date || c.close_date || c.sale_date, 20),
+    living_sqft: num(c.sqft),
+    price_per_sqft: round(c.price_per_sqft ?? (num(c.sold_price) && num(c.sqft) ? num(c.sold_price) / num(c.sqft) : null)),
+    beds: num(c.beds),
+    baths: num(c.baths),
+    year_built: num(c.year_built),
+    lot_sqft: num(c.lot_sqft),
+    distance_mi: num(c.distance_miles ?? c.distance),
+    pool: c.pool == null ? null : Boolean(c.pool),
+    waterfront: c.waterfront == null ? null : Boolean(c.waterfront),
+    condition: text(c.condition, 40),
+    notes: text(c.notes, 140)
+  }));
+}
+
+function pickGrid(grid) {
+  if (!grid) return null;
+  const used = grid.usedComps || grid.comps || [];
+  return {
+    value: round(grid.reconciledValue, 1000),
+    price_per_sqft: round(grid.reconciledPpsf),
+    low: round(grid.lowValue ?? grid.rangeLow ?? grid.low, 1000),
+    high: round(grid.highValue ?? grid.rangeHigh ?? grid.high, 1000),
+    comps_used: Array.isArray(used) ? used.length : null,
+    adjusted: Array.isArray(used)
+      ? used.slice(0, 8).map((u) => ({
+        address: text(u.address || u.comp?.address, 60),
+        adjusted_price: round(u.adjustedPrice ?? u.adjusted_price ?? u.adjustedValue, 1000),
+        net_adjustment_pct: round(u.netAdjustmentPct ?? u.netPct)
+      }))
+      : null
+  };
+}
+
+function pickBestMove(r) {
+  if (!r || !r.isComplete) return r?.hint ? { status: r.hint } : null;
+  return {
+    winner: r.winner ? { name: r.winner.name, score: r.winner.score } : null,
+    summary: text(r.summary, 600),
+    confidence: typeof r.confidence === 'object' ? text(r.confidence?.label || r.confidence?.word) : text(r.confidence),
+    location_score: round(r.location?.score),
+    comps_score: round(r.comps?.score),
+    estimated_value_low: round(r.comps?.low, 1000),
+    estimated_value_high: round(r.comps?.high, 1000),
+    price_vs_value_pct: round(r.comps?.discount),
+    moves: (r.moves || []).map((m) => ({
+      name: m.name,
+      score: m.score,
+      verdict: m.word,
+      headline: text(m.headline, 120),
+      monthly: round(m.monthly),
+      cash_needed: round(m.cashIn),
+      equity: round(m.equity),
+      blocked_by: m.gates?.length ? m.gates.join('; ') : null,
+      needs: m.needs || null
+    })),
+    location_signals: (r.location?.signals || []).map((s) => text(s.text, 120)),
+    comps_signals: (r.comps?.signals || []).map((s) => text(s.text, 120)),
+    what_would_change_it: (r.changes || []).map((c) => text(c.text || c, 160)),
+    missing_data: (r.missing || []).map((m) => text(m.text || m, 120)),
+    assumptions: r.assumptions
+      ? {
+        rent: round(r.assumptions.rent),
+        rent_source: text(r.assumptions.rentSource, 40),
+        landlord_insurance_yr: round(r.assumptions.insurance ?? r.assumptions.landlordInsurance),
+        rehab_budget: round(r.assumptions.rehab ?? r.assumptions.rehabBudget)
+      }
+      : null
+  };
+}
+
+function pickDeal(strategyInputs) {
+  if (!strategyInputs) return null;
+  const keep = {};
+  for (const [k, v] of Object.entries(strategyInputs)) {
+    if (!v || typeof v !== 'object') continue;
+    const row = {};
+    for (const [field, raw] of Object.entries(v)) {
+      const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
+      if (field === 'additionsPlan' && value && typeof value === 'object') {
+        row.additions = {
+          added_sqft: num(value.addedSqft),
+          rooms: Array.isArray(value.rooms) ? value.rooms.map((r) => text(r.label || r.type, 40)) : null,
+          cost: round(value.totalCost ?? value.cost),
+          value_added: round(value.valueAdded)
+        };
+      } else if (field === 'before') {
+        continue;
+      } else if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
+        row[field] = typeof value === 'string' ? text(value, 60) : value;
+      }
+    }
+    keep[k] = row;
+  }
+  return keep;
+}
+
+/**
+ * @returns {{ sheet: object, sections: string[] }} the compact fact sheet and the
+ *   section keys it holds (the only names an answer may cite).
+ */
+export function buildAssistantContext({
+  property,
+  headline,
+  bestMove,
+  comps,
+  asIsGrid,
+  arvGrid,
+  market,
+  flood,
+  zoning,
+  strategyInputs,
+  profile
+} = {}) {
+  const raw = {
+    property: pickProperty(property || {}),
+    headline: headline
+      ? {
+        reference_price: round(headline.refPrice),
+        reference_label: text(headline.refLabel, 30),
+        estimated_value: round(headline.estValue, 1000),
+        estimated_range: text(headline.estRangeText, 60),
+        value_vs_price_pct: round(headline.estVsRefPct),
+        cash_needed: round(headline.cashNeeded),
+        monthly_payment: round(headline.monthlyPayment),
+        strategy: text(headline.strategy, 30),
+        result: headline.resultLabel ? `${headline.resultLabel}: ${headline.resultValue ?? ''} ${headline.resultSub ?? ''}`.trim() : null,
+        verdict: text(headline.verdict, 300)
+      }
+      : null,
+    best_move: pickBestMove(bestMove),
+    comps: comps?.length ? { count: comps.length, sold: pickComps(comps) } : null,
+    appraisal: (asIsGrid || arvGrid)
+      ? { as_is: pickGrid(asIsGrid), after_repair: pickGrid(arvGrid) }
+      : null,
+    market: market
+      ? {
+        zip: text(market.zip, 10),
+        median_sale_price: round(market.medianSalePrice ?? market.median_sale_price, 1000),
+        median_price_per_sqft: round(market.medianPpsf ?? market.median_ppsf),
+        days_on_market: round(market.medianDom ?? market.median_dom ?? market.dom),
+        yoy_price_change_pct: round(market.yoyPct ?? market.yoy_pct ?? market.priceChangePct),
+        months_of_supply: num(market.monthsSupply ?? market.months_of_supply),
+        trend: text(market.trend, 40)
+      }
+      : null,
+    flood: flood && (flood.zone || flood.isSFHA != null)
+      ? { zone: text(flood.zone, 20), special_flood_hazard_area: Boolean(flood.isSFHA), flood_insurance_required_with_loan: Boolean(flood.isSFHA) }
+      : null,
+    zoning: zoning
+      ? {
+        code: text(zoning.zoning_code || zoning.code, 30),
+        description: text(zoning.zoning_description || zoning.description, 120),
+        jurisdiction: text(zoning.jurisdiction || zoning.city, 60),
+        future_land_use: text(zoning.future_land_use, 60)
+      }
+      : null,
+    deal: pickDeal(strategyInputs),
+    buyer: profile
+      ? {
+        cash_available: round(profile.cashAvailable ?? profile.cash_available ?? profile.liquidCash),
+        loan_type: text(profile.loanType ?? profile.loan_type, 30),
+        current_rent: round(profile.currentRent ?? profile.current_rent),
+        monthly_budget: round(profile.monthlyBudget ?? profile.monthly_budget)
+      }
+      : null
+  };
+  const sheet = compact(raw) || {};
+  return { sheet, sections: Object.keys(sheet) };
+}
