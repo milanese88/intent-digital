@@ -122,6 +122,9 @@ const DRAWING_SHEET_CSS = `
 :is(#portal-root[data-look="clean"], .ds-partner) .ds #deal-snapshot-band div[style*="font-display"] { font-weight: 400 !important; font-size: clamp(21px, 2vw, 25px) !important; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-pill-tag { border-radius: 0; border-color: #DCD3C7; background: transparent; font-size: 11.5px; font-weight: 300; }
 :is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover button { text-transform: uppercase !important; letter-spacing: 0.14em !important; font-size: 10px !important; font-weight: 300 !important; border-radius: 0 !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover .copy-address-btn { padding: 0 0 3px !important; background: transparent !important; color: #FFFFFF !important; border: none !important; border-bottom: 1px solid rgba(255, 255, 255, 0.7) !important; letter-spacing: 0.16em !important; font-size: 10.5px !important; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover .copy-address-btn:hover { opacity: 0.75; }
+:is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover h1::selection, :is(#portal-root[data-look="clean"], .ds-partner) .ds .investor-cover p::selection { background: #BDD3E2; color: #1B130D; text-shadow: none; }
 
 `;
 
@@ -201,6 +204,65 @@ const MOBILE_MORE_ITEMS = [
   { id: 'breakdown', label: 'Deal breakdown' },
   { id: 'photos', label: 'Photos & notes' }
 ];
+
+/* Copies the full address ("5331 NE 16th Ter, Fort Lauderdale, FL 33334") and confirms in place. */
+function CopyAddressButton({ text }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) { /* nothing else to try */ }
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <button
+      type="button"
+      className="copy-address-btn"
+      onClick={copy}
+      aria-label={copied ? 'Address copied' : `Copy address: ${text}`}
+      title="Copy address"
+      style={{
+        pointerEvents: 'auto',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '7px',
+        background: 'transparent',
+        border: 'none',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.7)',
+        borderRadius: 0,
+        padding: '0 0 3px',
+        color: '#FFFFFF',
+        fontFamily: "'Inter Tight', sans-serif",
+        fontSize: '10.5px',
+        fontWeight: 300,
+        letterSpacing: '0.16em',
+        textTransform: 'uppercase',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+        textShadow: '0 1px 8px rgba(27, 19, 13, 0.45)'
+      }}
+    >
+      {copied ? (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      ) : (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" /><path d="M16 8V4H4v12h4" /></svg>
+      )}
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
 
 function MobileIcon({ children }) {
   return (
@@ -3216,7 +3278,12 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           background: 'linear-gradient(180deg, rgba(27, 19, 13, 0) 38%, rgba(27, 19, 13, 0.28) 62%, rgba(27, 19, 13, 0.72) 100%)'
                         }} />
                         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 'clamp(16px, 2.2vw, 28px)', zIndex: 2, pointerEvents: 'none' }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '18px', flexWrap: 'wrap' }}>
                           <h1 style={{
+                            pointerEvents: 'auto',
+                            userSelect: 'text',
+                            WebkitUserSelect: 'text',
+                            cursor: 'text',
                             fontFamily: "'Inter Tight', sans-serif",
                             fontSize: 'clamp(34px, 4.2vw, 58px)',
                             fontWeight: 100,
@@ -3229,7 +3296,20 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           }}>
                             {activeProperty.address}
                           </h1>
+                          <span style={{ marginBottom: 'clamp(4px, 0.8vw, 10px)' }}>
+                            <CopyAddressButton
+                              text={[
+                                activeProperty.address,
+                                activeProperty.city,
+                                [activeProperty.state || 'FL', activeProperty.zip].filter(Boolean).join(' ')
+                              ].filter(Boolean).join(', ')}
+                            />
+                          </span>
+                          </div>
                           <p style={{
+                            pointerEvents: 'auto',
+                            userSelect: 'text',
+                            WebkitUserSelect: 'text',
                             fontFamily: "'Inter Tight', sans-serif",
                             fontSize: '13px',
                             fontWeight: 300,
