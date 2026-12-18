@@ -195,23 +195,31 @@ function lastText(content) {
  * web search alone if web fetch isn't available on the account.
  */
 export async function readRulesWithClaude({ apiKey, municipality, county, code, fetchImpl = fetch, budgetMs = 240000 }) {
+  return askClaudeWithWebSearch({ apiKey, system: SYSTEM, user: buildUserPrompt({ municipality, county, code }), fetchImpl, budgetMs });
+}
+
+/**
+ * One question to Claude with web search (and web fetch when the account has it).
+ * Follows pause_turn, returns the last JSON object in the answer as `raw`.
+ */
+export async function askClaudeWithWebSearch({ apiKey, system, user, fetchImpl = fetch, budgetMs = 240000, maxSearch = 5, maxFetch = 4, maxTokens = 4000 }) {
   const started = Date.now();
   const tools = (withFetch) => [
-    { type: 'web_search_20250305', name: 'web_search', max_uses: 5 },
-    ...(withFetch ? [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 4 }] : [])
+    { type: 'web_search_20250305', name: 'web_search', max_uses: maxSearch },
+    ...(withFetch && maxFetch ? [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: maxFetch }] : [])
   ];
-  let withFetch = true;
-  const messages = [{ role: 'user', content: buildUserPrompt({ municipality, county, code }) }];
+  let withFetch = maxFetch > 0;
+  const messages = [{ role: 'user', content: user }];
 
   for (let round = 0; round < 6; round += 1) {
     const left = budgetMs - (Date.now() - started);
-    if (left < 8000) throw Object.assign(new Error('Reading the code took too long. Try again.'), { code: 'timeout' });
+    if (left < 8000) throw Object.assign(new Error('Claude took too long to answer. Try again.'), { code: 'timeout' });
     const headers = { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' };
     if (withFetch) headers['anthropic-beta'] = 'web-fetch-2025-09-10';
     const resp = await fetchImpl(API_URL, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ model: AI_MODEL, max_tokens: 4000, system: SYSTEM, tools: tools(withFetch), messages }),
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: maxTokens, system, tools: tools(withFetch), messages }),
       signal: AbortSignal.timeout(Math.min(left - 2000, 150000))
     });
     const data = await resp.json().catch(() => ({}));
@@ -221,7 +229,7 @@ export async function readRulesWithClaude({ apiKey, municipality, county, code, 
       const err = new Error(resp.status === 401 ? 'The Claude key was not accepted. Check ANTHROPIC_API_KEY in Vercel.'
         : resp.status === 429 ? 'Claude is busy right now. Try again in a minute.'
           : /web search/i.test(msg) ? 'Web search is turned off for this Claude account. Turn it on in the Claude Console (Settings, Privacy or Features), then try again.'
-            : `Claude couldn't read the code (${resp.status}).`);
+            : `Claude couldn't answer (${resp.status}).`);
       err.code = 'upstream';
       err.status = resp.status;
       throw err;
@@ -233,5 +241,5 @@ export async function readRulesWithClaude({ apiKey, municipality, county, code, 
     const raw = extractJson(lastText(data.content));
     return { raw, usage: data.usage || null, withFetch };
   }
-  throw Object.assign(new Error('Reading the code took too many steps. Try again.'), { code: 'timeout' });
+  throw Object.assign(new Error('Claude took too many steps. Try again.'), { code: 'timeout' });
 }

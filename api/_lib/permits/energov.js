@@ -74,9 +74,35 @@ export function mapResults(entities = [], folio, portalUrl) {
   return { permits, codeCases, planning };
 }
 
-export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName = 'EnerGovProd', tenantUrl = 'home', extended = false, fetchImpl = fetch, timeoutMs = 15000 } = {}) {
-  const api = `${baseUrl}/apps/selfservice/api/energov/search/search`;
-  const portalUrl = `${baseUrl}/apps/SelfService${tenantUrl && !/^home$/i.test(tenantUrl) ? `/${tenantUrl}` : ''}#/search?m=1&fm=1&ps=10&pn=1&em=true&st=${folio}`;
+const tenants = new Map(); // api root -> { id, name, url }
+
+/** The portal's own tenant (id, name, url), read from its tenant list once per server start. */
+export async function discoverTenant(root, { fetchImpl = fetch, timeoutMs = 10000 } = {}) {
+  if (tenants.has(root)) return tenants.get(root);
+  const res = await fetchImpl(`${root}/api/tenants/gettenantslist`, { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(timeoutMs) });
+  const text = await res.text();
+  if (/challenge-required/i.test(text)) throw new Error('Permit portal asks for a browser check (bot protection)');
+  if (!res.ok) throw new Error(`Permit portal answered ${res.status}`);
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) { throw new Error('Permit portal sent an unexpected answer'); }
+  const list = Array.isArray(data?.Result) ? data.Result : [];
+  const t = list.find((x) => x.IsActive !== false) || list[0];
+  if (!t) throw new Error('Permit portal has no public site');
+  const out = { id: String(t.TenantID ?? 1), name: t.TenantName, url: t.TenantUrl || 'home' };
+  tenants.set(root, out);
+  return out;
+}
+
+export async function lookupEnerGov(folio, { baseUrl, root: rootIn = null, tenantId = null, tenantName = null, tenantUrl = null, extended = true, fetchImpl = fetch, timeoutMs = 15000 } = {}) {
+  const root = rootIn || `${baseUrl}/apps/selfservice`;
+  if (!tenantName) {
+    const t = await discoverTenant(root, { fetchImpl, timeoutMs });
+    tenantId = t.id; tenantName = t.name; tenantUrl = t.url;
+  }
+  tenantId = tenantId || '1';
+  tenantUrl = tenantUrl || 'home';
+  const api = `${root}/api/energov/search/search`;
+  const portalUrl = `${root}${tenantUrl && !/^home$/i.test(tenantUrl) ? `/${tenantUrl}` : ''}#/search?m=1&fm=1&ps=10&pn=1&em=true&st=${folio}`;
   const all = [];
   let totalPages = 1;
   for (let page = 1; page <= Math.min(totalPages, MAX_PAGES); page += 1) {
@@ -94,7 +120,10 @@ export async function lookupEnerGov(folio, { baseUrl, tenantId = '1', tenantName
       body: JSON.stringify(searchBody(folio, page, { extended })),
       signal: AbortSignal.timeout(timeoutMs)
     });
-    if (!res.ok) throw new Error(`Permit portal answered ${res.status}`);
+    if (!res.ok) {
+      const t = await res.text().catch(() => '');
+      throw new Error(/challenge-required/i.test(t) ? 'Permit portal asks for a browser check (bot protection)' : `Permit portal answered ${res.status}`);
+    }
     const data = await res.json();
     if (data?.Success === false) throw new Error(data.ErrorMessage || 'Permit portal error');
     const result = data?.Result || {};

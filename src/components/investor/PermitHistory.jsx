@@ -92,6 +92,8 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
   const [uploadError, setUploadError] = useState('');
   const fileRef = useRef(null);
   const loadedFor = useRef(null);
+  // Cities without a known portal: the saved link, or Claude finds it the first time.
+  const [portal, setPortal] = useState({ status: 'idle', portal: null, reason: null });
 
   const load = async (refresh = false) => {
     if (!id) return;
@@ -168,6 +170,32 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
   ] : [];
 
   const notConnected = data && !data.connected && !data.supported && !data.lookupError;
+  const needsPortal = Boolean(notConnected && !data.searchUrl && data.city);
+  useEffect(() => {
+    if (!needsPortal) return undefined;
+    let alive = true;
+    const county = property?.parcel_county || property?.county || '';
+    const qs = new URLSearchParams({ city: data.city, county });
+    (async () => {
+      try {
+        setPortal({ status: 'checking', portal: null, reason: null });
+        let r = await fetch(`/api/investor/permit-portal?${qs}`, { credentials: 'same-origin' }).then((x) => x.json());
+        if (!alive) return;
+        if (r.status === 'none') {
+          setPortal({ status: 'finding', portal: null, reason: null });
+          const res = await fetch('/api/investor/permit-portal', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ city: data.city, county }) });
+          r = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(r.error || 'Couldn\u2019t look up the portal.');
+        }
+        if (alive) setPortal({ status: r.portal ? 'ok' : 'not_found', portal: r.portal || null, reason: r.reason || null });
+      } catch (e) {
+        if (alive) setPortal({ status: 'error', portal: null, reason: e.message });
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsPortal, data?.city]);
+  const portalUrl = data?.searchUrl || portal.portal?.searchUrl || null;
   const uploadPanel = (
     <div className="ph-up">
       <div className="ph-cap">{data?.report ? 'Replace the permit report' : 'Add the permit report'}</div>
@@ -273,10 +301,19 @@ export default function PermitHistory({ property, isActive = true, showToast }) 
       {notConnected && !s && !showUpload && (
         <div className="ph-up" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
           <div className="ph-muted" style={{ maxWidth: '62ch' }}>
-            {data.city ? `${data.city}\u2019s` : 'This city\u2019s'} permits aren&rsquo;t connected yet. {data.searchUrl ? 'Search them on the city\u2019s portal' : 'Search the city\u2019s permit portal'}{property?.parcel_id ? ` with folio ${property.parcel_id}` : ''}, then upload or paste the permit report and Claude turns it into this timeline.
+            {data.searchUrl
+              ? `${data.city || 'This city'}\u2019s permit portal can\u2019t be read automatically (it blocks automated searches). Search it`
+              : portal.status === 'checking' || portal.status === 'finding'
+                ? `Finding ${data.city || 'the city'}\u2019s permit search\u2026 the first time takes under a minute; after that it\u2019s saved for every property in this city.`
+                : portal.portal
+                  ? `${data.city}\u2019s permits aren\u2019t read automatically. Search them on ${portal.portal.kind === 'department' ? 'the building department\u2019s page' : 'the city\u2019s portal'}`
+                  : `${data.city ? `${data.city}\u2019s` : 'This city\u2019s'} permits aren\u2019t connected. Search the city\u2019s permit portal`}
+            {portal.status === 'checking' || portal.status === 'finding' ? '' : `${property?.parcel_id ? ` with folio ${property.parcel_id}` : ''}, then upload or paste the permit report and Claude turns it into this timeline.`}
+            {portal.portal?.note && !data.searchUrl ? ` ${portal.portal.note}` : ''}
+            {portal.portal && !data.searchUrl ? <span className="ph-muted" style={{ display: 'block', marginTop: '6px', fontSize: '11.5px' }}>Link found by Claude from the city&rsquo;s website.</span> : null}
           </div>
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            {data.searchUrl && <a className="ph-link" href={data.searchUrl} target="_blank" rel="noopener noreferrer">Search {data.city}&rsquo;s permits</a>}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {portalUrl && <a className="ph-link" href={portalUrl} target="_blank" rel="noopener noreferrer">Search {data.city}&rsquo;s permits</a>}
             <button type="button" className="ph-btn" onClick={() => setShowUpload(true)}>Upload permit report</button>
           </div>
         </div>

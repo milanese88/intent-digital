@@ -58,6 +58,7 @@ test('EnerGov keeps only this parcel and splits permits from code cases', () => 
 test('EnerGov lookup sends the tenant headers and pages', async () => {
   const seen = [];
   const fake = async (url, init) => {
+    if (/gettenantslist/.test(url)) return { ok: true, text: async () => JSON.stringify({ Result: [{ TenantID: 1, TenantName: 'EnerGovProd', TenantUrl: 'home' }] }) };
     const b = JSON.parse(init.body); seen.push([b.Keyword, b.PageNumber, init.headers.tenantName]);
     return { ok: true, json: async () => ({ Success: true, Result: { TotalPages: 2, EntityResults: [{ ModuleName: 2, CaseNumber: `P${b.PageNumber}`, CaseStatus: 'Final', MainParcel: '494223250010' }] } }) };
   };
@@ -73,13 +74,17 @@ test('cities without a connector get their link, not an error', async () => {
   assert.equal(r.extraLinks.length, 1);
   const l = await lookupPermits({ city: 'City of Lake Worth Beach', folio: '1' });
   assert.match(l.searchUrl, /lkwo/);
-  const u = await lookupPermits({ city: 'Wellington', folio: '1' });
+  const u = await lookupPermits({ city: 'Margate', folio: '1' });
   assert.deepEqual([u.connected, u.searchUrl], [false, null]);
 });
 
 test('Delray and Boca read EnerGov with the newer search body and their tenant', async () => {
   const seen = [];
   const fake = async (url, init) => {
+    if (/gettenantslist/.test(url)) {
+      const boca = /bocaraton/.test(url);
+      return { ok: true, text: async () => JSON.stringify({ Result: [{ TenantID: 1, TenantName: boca ? 'BocaRatonFLProd' : 'EnerGovProd', TenantUrl: boca ? 'BocaRatonFLProd' : 'Home', IsActive: true }] }) };
+    }
     const b = JSON.parse(init.body);
     seen.push({ url, tenant: init.headers.tenantName, tu: init.headers['Tyler-TenantUrl'], ext: 'LicenseCriteria' in b });
     return { ok: true, json: async () => ({ Success: true, Result: { TotalPages: 1, EntityResults: [
@@ -128,4 +133,54 @@ test('zoning check from planning records', () => {
   const ctx = { connected: true, city: 'Fort Lauderdale', sourceName: 'LauderBuild', planningChecked: true, planning, zoning: { items: planning, pending: planning, count: 1 }, permits: [], codeCases: [], summary: null };
   const c = permitChecks(ctx, 'now');
   assert.equal(c.zoning.status, 'watch');
+});
+
+import { discoverTenant } from './energov.js';
+import { lookupAccela, parseGrid as parseGrid2 } from './lauderbuild.js';
+import { PERMIT_SOURCES, PERMIT_SEARCH_LINKS, normalizeCity } from './index.js';
+
+test('every Broward and Palm Beach source is one config line', () => {
+  assert.equal(Object.keys(PERMIT_SOURCES).length, 14);
+  for (const [k, v] of Object.entries(PERMIT_SOURCES)) {
+    assert.equal(normalizeCity(v.city), k);
+    assert.match(v.searchUrl, /^https:\/\//);
+    assert.equal(typeof v.lookup, 'function');
+  }
+  assert.ok(PERMIT_SEARCH_LINKS.sunrise && PERMIT_SEARCH_LINKS['pembroke pines'] && PERMIT_SEARCH_LINKS.hollywood);
+  assert.equal(normalizeCity('Town of Lauderdale-By-The-Sea'), 'lauderdale by the sea');
+});
+
+test('EnerGov tenant discovery reports a bot check plainly', async () => {
+  const fake = async () => ({ ok: false, status: 403, text: async () => '{"errorCode":"challenge-required"}' });
+  await assert.rejects(discoverTenant('https://x/apps/selfservice', { fetchImpl: fake }), /browser check/);
+});
+
+test('Accela reads any agency on its own host (Plantation) and Weston-style columns', async () => {
+  const grid = `<table id="ctl00_PlaceHolderMain_dgvPermitList_gdvPermitList" pagecount="1"><tr><td>
+    <span id="ctl00_PlaceHolderMain_dgvPermitList_gdvPermitList_ctl03_lblUpdatedTime">12/18/2026</span>
+    <a id="ctl00_PlaceHolderMain_dgvPermitList_gdvPermitList_ctl03_hlPermitNumber" href="/CitizenAccess/Cap/CapDetail.aspx?Module=Building&amp;capID1=26BLD">x</a>
+    <span id="ctl00_PlaceHolderMain_dgvPermitList_gdvPermitList_ctl03_lblPermitNumber">26-ROOF-1</span>
+    <span id="ctl00_PlaceHolderMain_dgvPermitList_gdvPermitList_ctl03_lblType">Re-roof</span></td></tr></table>`;
+  const g = parseGrid2(grid, 'https://aca.plantation.org');
+  assert.equal(g.rows[0].number, '26-ROOF-1');
+  assert.equal(g.rows[0].url, 'https://aca.plantation.org/CitizenAccess/Cap/CapDetail.aspx?Module=Building&capID1=26BLD');
+  const urls = [];
+  const page = '<input type="hidden" name="__VIEWSTATE" value="v" /><div id="generalSearchForm"></div>';
+  const fake = async (url, init = {}) => {
+    urls.push([url, init.method || 'GET']);
+    const html = init.method === 'POST' ? grid : page;
+    return { ok: true, url, headers: { get: () => null }, text: async () => html };
+  };
+  const out = await lookupAccela('504108000000', { root: 'https://aca.plantation.org/CitizenAccess', name: 'Plantation', modules: { permits: 'Building', enforcement: null, planning: null }, fetchImpl: fake });
+  assert.deepEqual(out.permits.map((p) => p.number), ['26-ROOF-1']);
+  assert.equal(out.permits[0].source, 'Plantation');
+  assert.ok(urls.every(([u]) => u.startsWith('https://aca.plantation.org/CitizenAccess/Cap/CapHome.aspx?module=Building')));
+});
+
+import { cleanPortal } from './permitPortalAi.js';
+test('Claude-found portals must be official https links', () => {
+  assert.equal(cleanPortal({ found: true, url: 'https://pompanobeachfl.gov/permits', name: 'Pompano permits', confidence: 'high' }, 'Pompano Beach').ok, true);
+  assert.equal(cleanPortal({ found: true, url: 'https://permitintel.ai/coverage/fl/broward' }, 'Pompano Beach').ok, false);
+  assert.equal(cleanPortal({ found: true, url: 'javascript:alert(1)' }, 'X').ok, false);
+  assert.equal(cleanPortal({ found: false, reason: 'No public search.' }, 'X').reason, 'No public search.');
 });

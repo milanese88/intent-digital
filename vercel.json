@@ -27,6 +27,9 @@
     },
     "api/investor/zoning-rules.js": {
       "maxDuration": 300
+    },
+    "api/investor/permit-portal.js": {
+      "maxDuration": 120
     }
   }
 }
