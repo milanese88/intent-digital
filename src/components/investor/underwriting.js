@@ -1537,6 +1537,9 @@ export function underwriteLiveInPlan(inputs = {}, rawConfig = FINANCING_CONFIG) 
     monthsLived
   );
   const principalPaidDown = Math.max(0, totalLoanAmount - loanBalanceAfterLiveIn);
+  // First year of owning, for the rent-vs-own view
+  const year1Principal = Math.max(0, totalLoanAmount - calculateRemainingLoanBalance(totalLoanAmount, interestRatePct / 100, loanTermYears, 12));
+  const year1Appreciation = valueAfterReno * (appreciationPctYr / 100);
 
   const valueAtEndOfLiveIn =
     valueAfterReno * Math.pow(1 + appreciationPctYr / 100, liveInYears);
@@ -1561,6 +1564,9 @@ export function underwriteLiveInPlan(inputs = {}, rawConfig = FINANCING_CONFIG) 
     rentComparisonLabel,
     loanBalanceAfterLiveIn,
     principalPaidDown,
+    year1Principal,
+    year1Appreciation,
+    valueAfterReno,
     valueAtEndOfLiveIn,
     appreciationWhileLiving,
     equityBuiltWhileLiving

@@ -11,6 +11,7 @@ import { loadThemeFont } from '../../utils/themeFonts.js';
 import { formatCurrency } from './underwriting.js';
 import LiveInFitBadge from './LiveInFitBadge.jsx';
 import LiveInWealthChart from './LiveInWealthChart.jsx';
+import RentVsOwn from './RentVsOwn.jsx';
 
 // Heading token strictly resolves to Instrument Serif (portal default) with zero other custom serifs
 const HEADING_FONT = 'var(--font-heading, "Instrument Serif", Georgia, serif)';
@@ -316,6 +317,15 @@ export default function LiveInPlanView({
       valueAfterRenoSource: targetAppraisalLabel,
       valueAfterRenoTouched: false
     });
+  };
+
+  const focusCurrentRentInput = () => {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('livein-current-rent');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus();
+    }
   };
 
   const focusMarketRentInput = () => {
@@ -2027,6 +2037,9 @@ export default function LiveInPlanView({
               })()}
             </div>
           </div>
+
+          {/* RENT VS. OWN (per year / per month) */}
+          <RentVsOwn live={results.live} onFocusRent={focusCurrentRentInput} />
 
           {/* WEALTH CHART (3 / 5 / 10 YEARS) */}
           <LiveInWealthChart
