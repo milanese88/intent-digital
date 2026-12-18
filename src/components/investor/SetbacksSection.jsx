@@ -1,7 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { resolveRules } from './setbackRules.js';
 import { computeSetbacks, unprojector } from './setbacksEngine.js';
 import SitePlanSheet from './SitePlanSheet.jsx';
+
+// The 3D view (three.js) loads only when its tab is opened.
+const Massing3D = lazy(() => import('./Massing3D.jsx'));
 import { fetchSiteGeometry, aerialFor, countyAerialUrl, IMAGERY_CREDIT } from './parcelGeometry.js';
 
 /*
@@ -350,7 +353,7 @@ export default function SetbacksSection({
         </div>
       )}
 
-      <div className="sbk-grid" style={{ marginTop: '24px' }}>
+      <div className="sbk-grid" style={{ marginTop: '24px', ...(view === '3d' ? { gridTemplateColumns: '1fr' } : {}) }}>
         {/* Plan */}
         <div>
           {state === 'loading' && <p style={{ fontSize: '13.5px', fontWeight: 300, color: C.muted }}>Reading the lot lines and the house outline…</p>}
@@ -363,10 +366,16 @@ export default function SetbacksSection({
             <div className="sbk-seg" role="group" aria-label="View" style={{ marginBottom: '12px' }}>
               <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>Plan</button>
               <button type="button" aria-pressed={view === 'aerial'} onClick={() => setView('aerial')}>Aerial</button>
+              <button type="button" aria-pressed={view === '3d'} onClick={() => setView('3d')}>3D</button>
             </div>
           )}
           {state === 'ready' && r.drawing && view === 'plan' && <LotDrawing r={r} />}
           {state === 'ready' && r.drawing && view === 'aerial' && <AerialDrawing geom={geom} r={r} />}
+          {state === 'ready' && r.drawing && view === '3d' && (
+            <Suspense fallback={<p style={{ fontSize: '13.5px', fontWeight: 300, color: C.muted }}>Loading the 3D view…</p>}>
+              <Massing3D r={r} geom={geom} rules={rules?.covered ? rules : null} plannedAddSqft={plannedAddSqft} address={property?.address} />
+            </Suspense>
+          )}
           {state === 'ready' && r.drawing && (
             <>
               {view === 'plan' && <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11.5px', color: C.cap, marginTop: '6px' }}>
