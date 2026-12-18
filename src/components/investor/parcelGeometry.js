@@ -15,6 +15,57 @@ export const PARCEL_SERVICES = [
   'https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/Florida_Statewide_Cadastral/FeatureServer/0'
 ];
 export const STRUCTURE_SERVICE = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0';
+export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+export const IMAGERY_EXPORT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export';
+export const IMAGERY_CREDIT = 'Imagery \u00a9 Esri, Maxar, Earthstar Geographics';
+
+/**
+ * Streets and mapped driveways around the lot, from OpenStreetMap.
+ * Streets tell us which lot line is the front; driveways are drawn when mapped.
+ */
+async function fetchStreets(box, timeoutMs = 12000) {
+  const bb = `${box.ymin},${box.xmin},${box.ymax},${box.xmax}`;
+  const q = `[out:json][timeout:15];(
+    way["highway"~"^(residential|tertiary|secondary|primary|trunk|unclassified|living_street|road)$"](${bb});
+    way["highway"="service"]["service"="driveway"](${bb});
+  );out geom;`;
+  const res = await fetch(OVERPASS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `data=${encodeURIComponent(q)}`,
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const ways = (data.elements || []).filter((e) => Array.isArray(e.geometry) && e.geometry.length > 1);
+  const toLL = (w) => w.geometry.map((g) => [g.lon, g.lat]);
+  return {
+    streets: ways.filter((w) => w.tags?.highway !== 'service').map((w) => ({ name: w.tags?.name || null, ll: toLL(w) })),
+    driveways: ways.filter((w) => w.tags?.highway === 'service').map((w) => ({ ll: toLL(w) }))
+  };
+}
+
+// Web Mercator (EPSG:3857) metres, for the aerial image
+export function toMercator([lng, lat]) {
+  const R = 6378137;
+  return { x: (lng * Math.PI / 180) * R, y: Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2)) * R };
+}
+
+/** Aerial image of the lot area plus a function placing [lng, lat] on it in pixels. */
+export function aerialFor(lotLL, { width = 880, padRatio = 0.35 } = {}) {
+  const pts = lotLL.map(toMercator);
+  let xmin = Math.min(...pts.map((p) => p.x)); let xmax = Math.max(...pts.map((p) => p.x));
+  let ymin = Math.min(...pts.map((p) => p.y)); let ymax = Math.max(...pts.map((p) => p.y));
+  const pad = Math.max(xmax - xmin, ymax - ymin) * padRatio;
+  xmin -= pad; xmax += pad; ymin -= pad; ymax += pad;
+  const height = Math.round(width * ((ymax - ymin) / (xmax - xmin)));
+  const url = `${IMAGERY_EXPORT}?bbox=${xmin},${ymin},${xmax},${ymax}&bboxSR=3857&imageSR=3857&size=${width},${height}&format=jpg&f=image`;
+  const place = (ll) => {
+    const m = toMercator(ll);
+    return { x: ((m.x - xmin) / (xmax - xmin)) * width, y: ((ymax - m.y) / (ymax - ymin)) * height };
+  };
+  return { url, width, height, place };
+}
 
 const DEG_PAD = 0.0005; // ~55 m around the lot for neighbours and buildings
 
@@ -56,7 +107,7 @@ export async function fetchSiteGeometry({ lat, lng }) {
   if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
     throw new Error('This property has no map location yet.');
   }
-  const key = `site-geom:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+  const key = `site-geom-v2:${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
   try {
     const cached = sessionStorage.getItem(key);
     if (cached) return JSON.parse(cached);
@@ -110,10 +161,26 @@ export async function fetchSiteGeometry({ lat, lng }) {
     buildings = feats.map(outerRing).filter(Boolean).map(project).filter((r) => r.length >= 3);
   } catch (e) { buildingsError = e.message; }
 
+  // 4. Streets and driveways (OpenStreetMap)
+  let streets = [];
+  let driveways = [];
+  let streetNames = [];
+  try {
+    const st = await fetchStreets(bboxOf(lotRing, 0.0012));
+    streets = st.streets.map((w) => w.ll.map(toFt));
+    driveways = st.driveways.map((w) => w.ll.map(toFt));
+    streetNames = [...new Set(st.streets.map((w) => w.name).filter(Boolean))];
+  } catch (e) { /* front falls back to the parcel map */ }
+
   const result = {
     lot,
+    lotLL: lotRing,
+    origin: { lat: Number(lat), lng: Number(lng) },
     neighbours,
     buildings,
+    streets,
+    driveways,
+    streetNames,
     addressPt: { x: 0, y: 0 },
     sources: { parcels: parcelService, buildings: STRUCTURE_SERVICE },
     buildingsError,

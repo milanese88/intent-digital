@@ -78,3 +78,25 @@ test('cleanRing makes rings counter-clockwise and drops the closing point', () =
   assert.equal(c.length, 4);
   assert.equal(area(c), 100);
 });
+
+test('a real street beats the address pin when picking the front', () => {
+  // Pin sits near the LEFT lot line (like a pin on the roof of a house close to that side)
+  const pinNearSide = rot({ r: 4, v: 50 });
+  // Street runs along the bottom (v = -20), parallel to the front line
+  const street = [rot({ r: -200, v: -20 }), rot({ r: 300, v: -20 })];
+  const noStreet = computeSetbacks({ lot, buildings: [house], neighbours: [], addressPt: pinNearSide, rules: rs8 });
+  assert.notEqual(Math.round(noStreet.measured.front), 27); // pin alone picks the wrong side
+  const withStreet = computeSetbacks({ lot, buildings: [house], neighbours: [], addressPt: pinNearSide, streets: [street], rules: rs8 });
+  assert.equal(withStreet.frontFrom, 'street map');
+  assert.ok(Math.abs(withStreet.measured.front - 27) < 0.5);
+  assert.equal(withStreet.corner, false);
+});
+
+test('two streets on adjacent sides make a corner lot, shorter street side is the front', () => {
+  const bottom = [rot({ r: -200, v: -20 }), rot({ r: 300, v: -20 })];
+  const left = [rot({ r: -20, v: -200 }), rot({ r: -20, v: 300 })];
+  const r = computeSetbacks({ lot, buildings: [house], neighbours: [rightN, rearN], streets: [bottom, left], addressPt, rules: rs8 });
+  assert.equal(r.corner, true);
+  assert.equal(r.lotWidth, 70);
+  assert.ok(Math.abs(r.measured.front - 27) < 0.5);
+});

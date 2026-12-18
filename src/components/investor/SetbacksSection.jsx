@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { resolveRules } from './setbackRules.js';
-import { computeSetbacks } from './setbacksEngine.js';
-import { fetchSiteGeometry } from './parcelGeometry.js';
+import { computeSetbacks, unprojector } from './setbacksEngine.js';
+import { fetchSiteGeometry, aerialFor, IMAGERY_CREDIT } from './parcelGeometry.js';
 
 /*
  * Setbacks & buildable area (top of Site & zoning).
@@ -80,6 +80,10 @@ function LotDrawing({ r, labels = true }) {
       {env && env.valid && hr && r.room?.behind > 0 && (
         <rect x={X(env.rMin)} y={Y(env.vMax)} width={(env.rMax - env.rMin) * s} height={r.room.behindDepth * s} fill="url(#sbk-hatch)" />
       )}
+      <clipPath id="sbk-lotclip"><path d={path(d.lot)} /></clipPath>
+      {(d.driveways || []).map((line, i) => (
+        <polyline key={`dw${i}`} clipPath="url(#sbk-lotclip)" points={line.map((p) => `${X(p.r).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke="#CFC6BA" strokeWidth={Math.max(6, 10 * s)} strokeLinejoin="round" strokeLinecap="round" />
+      ))}
       {d.accessory.map((a, i) => <path key={i} d={path(a)} fill="#8C7F76" fillOpacity=".55" />)}
       {d.house && <path d={path(d.house)} fill={C.brown} />}
       {hr && (
@@ -114,6 +118,47 @@ function LotDrawing({ r, labels = true }) {
   );
 }
 
+function AerialDrawing({ geom, r }) {
+  const view = useMemo(() => (geom?.lotLL ? aerialFor(geom.lotLL) : null), [geom]);
+  const [failed, setFailed] = useState(false);
+  if (!view) return null;
+  const unproj = unprojector(geom.origin.lat, geom.origin.lng);
+  const toPx = (ptFt) => view.place(unproj(ptFt));
+  const poly = (ringFt) => ringFt.map(toPx).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const lotPts = geom.lotLL.map(view.place).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  // Envelope corners: from the street-aligned frame back to feet, then to pixels
+  let envPts = null;
+  if (r.envelope?.valid && r.frame) {
+    const { o, n, rdir } = r.frame;
+    const back = (rr, vv) => ({ x: o.x + rr * rdir.x + vv * n.x, y: o.y + rr * rdir.y + vv * n.y });
+    const e = r.envelope;
+    envPts = [back(e.rMin, e.vMin), back(e.rMax, e.vMin), back(e.rMax, e.vMax), back(e.rMin, e.vMax)];
+  }
+  const buildingsOnLot = (geom.buildings || []).filter((b) => b.length >= 3);
+  return (
+    <div>
+      {failed ? (
+        <p style={{ fontSize: '13px', fontWeight: 300, color: C.text }}>The aerial image didn&rsquo;t load. The plan view still shows the measurements.</p>
+      ) : (
+        <svg viewBox={`0 0 ${view.width} ${view.height}`} width="100%" style={{ display: 'block', background: '#2A1E18' }} role="img" aria-label="Aerial photo of the lot with the lot lines and where you can build">
+          <image href={view.url} x="0" y="0" width={view.width} height={view.height} preserveAspectRatio="none" onError={() => setFailed(true)} />
+          {envPts && <polygon points={poly(envPts)} fill={C.blue} fillOpacity=".22" stroke="#DCEAF3" strokeDasharray="7 5" strokeWidth="1.6" />}
+          {buildingsOnLot.map((b, i) => <polygon key={i} points={poly(b)} fill="none" stroke="#F2C9CF" strokeWidth="1.2" strokeOpacity=".9" />)}
+          <polygon points={lotPts} fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
+        </svg>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', fontSize: '11.5px', color: C.cap, marginTop: '6px' }}>
+        <span>
+          <span style={{ display: 'inline-block', width: '14px', height: '6px', background: '#5C6E50', borderTop: '2px solid #FFFFFF', verticalAlign: '0' }} /> Lot lines &nbsp;
+          <span style={{ display: 'inline-block', width: '12px', height: '0', borderTop: '2px dashed #5E7F99', verticalAlign: '3px' }} /> Where you can build &nbsp;
+          <span style={{ display: 'inline-block', width: '12px', height: '0', borderTop: '2px solid #C98A93', verticalAlign: '3px' }} /> Building outlines
+        </span>
+        <span style={{ color: C.muted }}>{IMAGERY_CREDIT}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function SetbacksSection({
   property,
   siteData,
@@ -124,7 +169,13 @@ export default function SetbacksSection({
   const [geom, setGeom] = useState(null);
   const [state, setState] = useState('idle'); // idle | loading | ready | error
   const [error, setError] = useState('');
-  const [frontIndex, setFrontIndex] = useState(null);
+  const [frontIndex, setFrontIndexState] = useState(null);
+  const [view, setView] = useState('plan');
+  const frontKey = property?.id ? `setback-front:${property.id}` : null;
+  const setFrontIndex = (i) => {
+    setFrontIndexState(i);
+    try { if (frontKey) localStorage.setItem(frontKey, String(i)); } catch (e) { /* ignore */ }
+  };
   const [waterfront, setWaterfront] = useState(null);
   const [corner, setCorner] = useState(null);
   const [showSurvey, setShowSurvey] = useState(false);
@@ -134,7 +185,11 @@ export default function SetbacksSection({
   const lng = Number(property?.lng);
 
   useEffect(() => {
-    setGeom(null); setFrontIndex(null); setWaterfront(null); setCorner(null);
+    setGeom(null); setWaterfront(null); setCorner(null);
+    try {
+      const saved = frontKey ? localStorage.getItem(frontKey) : null;
+      setFrontIndexState(saved != null && saved !== '' ? Number(saved) : null);
+    } catch (e) { setFrontIndexState(null); }
     setSurvey({ front: '', rear: '', left: '', right: '' });
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) { setState('error'); setError('This property has no map location yet.'); return undefined; }
     let alive = true;
@@ -157,6 +212,8 @@ export default function SetbacksSection({
     buildings: geom?.buildings || [],
     neighbours: geom?.neighbours || [],
     addressPt: geom?.addressPt || null,
+    streets: geom?.streets || [],
+    driveways: geom?.driveways || [],
     rules: rules?.covered ? rules : null,
     lotSqftFallback,
     livingSqft: Number(property?.sqft) || null,
@@ -262,14 +319,26 @@ export default function SetbacksSection({
               {error} The rules and the coverage numbers still apply; enter the survey distances to measure the house.
             </p>
           )}
-          {state === 'ready' && r.drawing && <LotDrawing r={r} />}
+          {state === 'ready' && r.drawing && (
+            <div className="sbk-seg" role="group" aria-label="View" style={{ marginBottom: '12px' }}>
+              <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>Plan</button>
+              <button type="button" aria-pressed={view === 'aerial'} onClick={() => setView('aerial')}>Aerial</button>
+            </div>
+          )}
+          {state === 'ready' && r.drawing && view === 'plan' && <LotDrawing r={r} />}
+          {state === 'ready' && r.drawing && view === 'aerial' && <AerialDrawing geom={geom} r={r} />}
           {state === 'ready' && r.drawing && (
             <>
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11.5px', color: C.cap, marginTop: '6px' }}>
+              {view === 'plan' && <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11.5px', color: C.cap, marginTop: '6px' }}>
                 <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.brown, verticalAlign: '-1px' }} /> House today</span>
                 <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.blue, border: `1px dashed ${C.blueLine}`, verticalAlign: '-1px' }} /> Where you can build</span>
                 {r.accessoryCount > 0 && <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: C.muted, verticalAlign: '-1px' }} /> Other structures</span>}
-              </div>
+                {(r.drawing.driveways || []).length > 0 && <span><span style={{ display: 'inline-block', width: '10px', height: '10px', background: '#CFC6BA', verticalAlign: '-1px' }} /> Driveway (street map)</span>}
+              </div>}
+              <p style={{ margin: '10px 0 0', fontSize: '12px', color: C.muted, lineHeight: 1.5 }}>
+                Front read from the {r.frontFrom || 'parcel map'}{geom?.streetNames?.length ? ` (${geom.streetNames.slice(0, 2).join(', ')})` : ''}.
+                {view === 'plan' && !(r.drawing.driveways || []).length ? ' Driveways show in the Aerial view.' : ''}
+              </p>
               <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', marginTop: '16px' }}>
                 <button type="button" className="sbk-link" onClick={() => setFrontIndex(((r.frontIndex ?? 0) + 1) % (r.edgeCount || 1))}>Wrong front? Turn the lot</button>
                 <div className="sbk-seg" role="group" aria-label="Backs onto water">

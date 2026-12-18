@@ -26,6 +26,35 @@ export function projector(lat0, lng0) {
   return ([lng, lat]) => ({ x: (lng - lng0) * kx, y: (lat - lat0) * ky });
 }
 
+/** Inverse of projector: feet back to [lng, lat]. */
+export function unprojector(lat0, lng0) {
+  const kx = Math.cos((lat0 * Math.PI) / 180) * 111320 * FT_PER_M;
+  const ky = 110540 * FT_PER_M;
+  return ({ x, y }) => [lng0 + x / kx, lat0 + y / ky];
+}
+
+/** Shortest distance from point p to segment a-b, and the closest point. */
+function segDist(p, a, b) {
+  const dx = b.x - a.x; const dy = b.y - a.y;
+  const L = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L));
+  const q = { x: a.x + t * dx, y: a.y + t * dy };
+  return { d: Math.hypot(p.x - q.x, p.y - q.y), q };
+}
+
+/** Distance from an edge's midpoint to the nearest street that lies on its outer side (ft), or null. */
+export function streetDistance(edge, streets = []) {
+  let best = null;
+  streets.forEach((line) => {
+    for (let i = 0; i < line.length - 1; i += 1) {
+      const { d, q } = segDist(edge.mid, line[i], line[i + 1]);
+      const outward = (q.x - edge.mid.x) * edge.out.x + (q.y - edge.mid.y) * edge.out.y;
+      if (outward > 0 && outward >= d * 0.7 && (best == null || d < best)) best = d;
+    }
+  });
+  return best;
+}
+
 export function signedArea(pts) {
   let a = 0;
   for (let i = 0; i < pts.length; i += 1) {
@@ -82,11 +111,12 @@ function edgesOf(pts) {
 // ---------------------------------------------------------------------------
 // Lot reading: which edges face a street (no neighbour parcel beyond them)
 // ---------------------------------------------------------------------------
-export function classifyEdges(lot, neighbours = [], probeFt = 12) {
+export function classifyEdges(lot, neighbours = [], probeFt = 12, streets = []) {
   return edgesOf(lot).map((e) => {
     const probe = { x: e.mid.x + e.out.x * probeFt, y: e.mid.y + e.out.y * probeFt };
     const neighbour = neighbours.some((n) => pointInPolygon(probe, n));
-    return { ...e, open: !neighbour && e.len >= 12 };
+    const street = streets.length ? streetDistance(e, streets) : null;
+    return { ...e, open: !neighbour && e.len >= 12, street, onStreet: street != null && street <= 90 && e.len >= 12 };
   });
 }
 
@@ -96,6 +126,14 @@ export function classifyEdges(lot, neighbours = [], probeFt = 12) {
  */
 export function pickFront(edges, addressPt, forcedIndex = null) {
   if (forcedIndex != null && edges[forcedIndex]) return edges[forcedIndex];
+  // Best evidence: the lot line that faces a real street (street map). Nearest street wins;
+  // on a corner, the shorter street side is the front, as codes usually define it.
+  const onStreet = edges.filter((e) => e.onStreet);
+  if (onStreet.length) {
+    const nearest = Math.min(...onStreet.map((e) => e.street));
+    const candidates = onStreet.filter((e) => e.street <= nearest + 15);
+    return [...candidates].sort((a, b) => a.len - b.len)[0];
+  }
   const dist = (e) => (addressPt ? Math.hypot(e.mid.x - addressPt.x, e.mid.y - addressPt.y) : -e.len);
   const open = edges.filter((e) => e.open);
   const pool = open.length ? open : edges.filter((e) => e.len >= 12);
@@ -135,6 +173,8 @@ export function computeSetbacks({
   buildings = [],
   neighbours = [],
   addressPt = null,
+  streets = [],
+  driveways = [],
   rules = null,
   lotSqftFallback = null,
   livingSqft = null,
@@ -167,7 +207,8 @@ export function computeSetbacks({
 
   if (lot && lot.length >= 3) {
     out.hasGeometry = true;
-    const edges = classifyEdges(lot, neighbours);
+    const edges = classifyEdges(lot, neighbours, 12, streets);
+    out.frontFrom = options.frontIndex != null ? 'you' : edges.some((e) => e.onStreet) ? 'street map' : 'parcel map';
     const front = pickFront(edges, addressPt, options.frontIndex);
     frame = frameFrom(front);
     const lotPts = lot.map(frame);
@@ -184,8 +225,12 @@ export function computeSetbacks({
     const nDir = { x: -front.out.x, y: -front.out.y };
     const openOthers = edges.filter((e) => e.open && e.i !== front.i);
     const facing = (e) => e.out.x * nDir.x + e.out.y * nDir.y; // +1 = faces away from street (rear)
-    const sideOpen = openOthers.filter((e) => Math.abs(facing(e)) < 0.5);
-    const rearOpen = openOthers.some((e) => facing(e) > 0.5);
+    const hasStreetData = edges.some((e) => e.street != null);
+    const sideOpen = hasStreetData
+      ? edges.filter((e) => e.i !== front.i && e.onStreet && Math.abs(facing(e)) < 0.5)
+      : openOthers.filter((e) => Math.abs(facing(e)) < 0.5);
+    // Open behind the house with no street there: most likely a canal
+    const rearOpen = openOthers.some((e) => facing(e) > 0.5 && !e.onStreet);
     if (corner == null) corner = sideOpen.length > 0;
     if (corner && sideOpen.length) {
       const mid = frame(sideOpen[0].mid);
@@ -205,7 +250,10 @@ export function computeSetbacks({
     } else {
       out.warnings.push('No building outline found on this lot in the footprint map. Enter the survey distances to measure the house.');
     }
+    const n = { x: -front.out.x, y: -front.out.y };
+    out.frame = { o: front.mid, n, rdir: { x: n.y, y: -n.x } };
     out.drawing = {
+      driveways: driveways.map((line) => line.map(frame)),
       lot: lotPts,
       house: house ? house.map(frame) : null,
       accessory: accessory.map((b) => b.map(frame)),
