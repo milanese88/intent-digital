@@ -3259,6 +3259,13 @@ export default function InvestorStudio({ setActiveDashboardTab, navigateTo, part
                           isSFHA={isSFHA}
                           floodZone={floodZone}
                           zoning={siteData?.zoningData || (activeProperty.zoning_code ? { zoning_code: activeProperty.zoning_code } : null)}
+                          siteData={siteData}
+                          countyData={countyData}
+                          plannedAddSqft={
+                            underwriteSummary?.strategyInputs?.live_in?.additionsPlan?.addedSqft
+                            || underwriteSummary?.strategyInputs?.flip?.additionsPlan?.addedSqft
+                            || 0
+                          }
                           showToast={showToast}
                           onSaveNote={async (note) => {
                             const propId = activeProperty.id;

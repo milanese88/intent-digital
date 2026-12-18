@@ -1,7 +1,48 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buildBestMove } from './bestMoveEngine.js';
-import { buildAssistantContext } from './assistantContext.js';
+import { buildAssistantContext, compact, pickSetbacks } from './assistantContext.js';
+import { resolveRules } from './setbackRules.js';
+import { computeSetbacks } from './setbacksEngine.js';
+import { fetchSiteGeometry } from './parcelGeometry.js';
+
+/* Same inputs as the Site & zoning tab, so the numbers match what she sees there. */
+async function loadSetbacks({ property, siteData, countyData, plannedAddSqft }) {
+  const lat = Number(property?.lat);
+  const lng = Number(property?.lng);
+  const zd = siteData?.zoningData || {};
+  const titleCase = (t) => (t ? String(t).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : t);
+  let geom = null;
+  if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) {
+    try {
+      geom = await fetchSiteGeometry({ lat, lng, parcelId: property?.parcel_id || null, county: property?.county || property?.parcel_county || null });
+    } catch (e) { geom = null; }
+  }
+  const cz = geom?.countyZoning || null;
+  const rules = resolveRules({
+    municipality: zd.municipality || property?.municipality || countyData?.municipality || titleCase(cz?.city) || null,
+    zoningCode: zd.zoning_code || property?.zoning_code || cz?.code || null,
+    subdivision: countyData?.subdivision_name || property?.subdivision_name || property?.subdivision || null
+  });
+  let frontIndex = null;
+  try {
+    const saved = property?.id ? localStorage.getItem(`setback-front:${property.id}`) : null;
+    frontIndex = saved != null && saved !== '' ? Number(saved) : null;
+  } catch (e) { frontIndex = null; }
+  const r = computeSetbacks({
+    lot: geom?.lot || null,
+    buildings: geom?.buildings || [],
+    neighbours: geom?.neighbours || [],
+    addressPt: geom?.addressPt || null,
+    streets: geom?.streets || [],
+    driveways: geom?.driveways || [],
+    rules: rules?.covered ? rules : null,
+    lotSqftFallback: countyData?.land_sqft || property?.land_sqft || property?.lot_sqft || null,
+    livingSqft: Number(property?.sqft) || null,
+    options: { frontIndex, waterfront: null, corner: null, survey: {}, plannedAddSqft: Number(plannedAddSqft) || 0 }
+  });
+  return pickSetbacks(r, rules);
+}
 
 /*
  * "Ask about this property": a quiet right-hand panel where Claude answers
@@ -104,6 +145,9 @@ export default function PropertyAssistant({
   isSFHA,
   floodZone,
   zoning,
+  siteData,
+  countyData,
+  plannedAddSqft,
   onSaveNote,
   showToast
 }) {
@@ -113,6 +157,21 @@ export default function PropertyAssistant({
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const propertyId = property?.id;
+  const [setbacks, setSetbacks] = useState(null);
+  const setbacksJob = useRef(null);
+
+  // Measure the lot once per property while the panel is open (cached by the map loader).
+  useEffect(() => {
+    if (!open || !property) return undefined;
+    let alive = true;
+    setSetbacks(null);
+    const job = loadSetbacks({ property, siteData, countyData, plannedAddSqft })
+      .then((sb) => { if (alive) setSetbacks(sb); return sb; })
+      .catch(() => null);
+    setbacksJob.current = job;
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, propertyId, siteData?.zoningData?.zoning_code, countyData?.parcel_id, plannedAddSqft]);
 
   // Keep the conversation for this property while the tab is open.
   useEffect(() => {
@@ -166,10 +225,11 @@ export default function PropertyAssistant({
       market,
       flood: { zone: floodZone, isSFHA },
       zoning,
+      setbacks,
       strategyInputs,
       profile
     });
-  }, [open, property, headline, strategyInputs, profile, comps, asIsGrid, arvGrid, appraisalAsIs, appraisalArv, usedCompCount, market, isSFHA, floodZone, zoning]);
+  }, [open, setbacks, property, headline, strategyInputs, profile, comps, asIsGrid, arvGrid, appraisalAsIs, appraisalArv, usedCompCount, market, isSFHA, floodZone, zoning]);
 
   const ask = async (questionText) => {
     const question = String(questionText ?? draft).trim();
@@ -178,12 +238,19 @@ export default function PropertyAssistant({
     setTurns((prev) => [...prev, { role: 'user', content: question }]);
     setDraft('');
     setBusy(true);
+    let sheet = context.sheet;
+    if (!setbacks && setbacksJob.current) {
+      // Wait briefly for the lot measurement so "can I build" questions get it.
+      const sb = await Promise.race([setbacksJob.current, new Promise((r) => setTimeout(() => r(null), 8000))]);
+      const packed = sb ? compact(sb) : null;
+      if (packed) sheet = { ...sheet, setbacks: packed };
+    }
     try {
       const res = await fetch('/api/investor/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ question, sheet: context.sheet, history })
+        body: JSON.stringify({ question, sheet, history })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'The assistant could not answer just now.');

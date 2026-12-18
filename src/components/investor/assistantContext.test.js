@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAssistantContext, compact } from './assistantContext.js';
+import { buildAssistantContext, compact, pickSetbacks } from './assistantContext.js';
 
 test('compact drops empties and rounds', () => {
   assert.deepEqual(compact({ a: null, b: '', c: 1.234567, d: [], e: { f: undefined } }), { c: 1.23 });
@@ -38,4 +38,20 @@ test('deal inputs unwrap touched values and skip before', () => {
     strategyInputs: { flip: { arv: { value: 800000, touched: true }, rehabBudget: 60000, before: { arv: 1 } } }
   });
   assert.deepEqual(sheet.deal, { flip: { arv: 800000, rehabBudget: 60000 } });
+});
+
+test('setbacks summary reads the finder result', () => {
+  const sb = pickSetbacks({
+    measuredFrom: 'map', confidence: 'medium', lotSqft: 7494, lotWidth: 103, lotDepth: 80,
+    houseFootprintSqft: 1850, totalFootprintSqft: 1850, coveragePct: 0.2469,
+    rows: [{ key: 'rear', label: 'Rear', need: 15, have: 22.44, status: 'room' }],
+    groundRoomSqft: 700, groundLimitedBy: 'setbacks', room: { behind: 520, sides: 180, behindDepth: 7.44, envWidth: 70 },
+    floorRoomSqft: 4100, warnings: ['Side yards grow']
+  }, { covered: true, city: 'Fort Lauderdale', code: 'RS-8', codeName: 'ULDR' });
+  const { sheet, sections } = buildAssistantContext({ setbacks: sb });
+  assert.deepEqual(sections, ['setbacks']);
+  assert.equal(sheet.setbacks.lot_coverage_now_pct, 24.7);
+  assert.equal(sheet.setbacks.rule_vs_today[0].today, 22.4);
+  assert.equal(sheet.setbacks.room_behind_house_sqft, 520);
+  assert.equal(sheet.setbacks.measured_from, 'county map outline (about ±2 ft)');
 });

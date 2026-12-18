@@ -14,6 +14,7 @@ export const ASSISTANT_SECTIONS = {
   market: 'Market',
   flood: 'Flood',
   zoning: 'Site & zoning',
+  setbacks: 'Setbacks',
   deal: 'Deal inputs',
   buyer: 'Your buying profile'
 };
@@ -160,6 +161,45 @@ function pickBestMove(r) {
   };
 }
 
+/** Setbacks finder result (computeSetbacks + resolveRules) in plain fields. */
+export function pickSetbacks(r, rules) {
+  if (!r) return null;
+  const ft = (v) => (num(v) == null ? null : Math.round(num(v) * 10) / 10);
+  return {
+    rules: rules?.covered
+      ? { city: text(rules.city, 40), zoning: text(rules.code, 20), code_name: text(rules.codeName, 80), front_yard_note: text(rules.frontSource, 80) }
+      : rules ? { city: text(rules.city, 40), zoning: text(rules.code, 20), covered: false } : { covered: false },
+    measured_from: r.measuredFrom === 'survey' ? 'your survey' : r.measuredFrom === 'map' ? 'county map outline (about ±2 ft)' : null,
+    confidence: text(r.confidence, 10),
+    lot_sqft: num(r.lotSqft),
+    lot_width_ft: num(r.lotWidth),
+    lot_depth_ft: num(r.lotDepth),
+    corner_lot: r.corner,
+    waterfront: r.waterfront,
+    house_footprint_sqft: num(r.houseFootprintSqft),
+    all_buildings_footprint_sqft: num(r.totalFootprintSqft),
+    lot_coverage_now_pct: r.coveragePct != null ? Math.round(r.coveragePct * 1000) / 10 : null,
+    rule_vs_today: (r.rows || []).map((row) => ({
+      item: text(row.label || row.key, 40),
+      rule: row.need != null ? (typeof row.need === 'number' ? Math.round(row.need * 10) / 10 : text(row.need, 40)) : null,
+      today: row.have != null ? (typeof row.have === 'number' ? Math.round(row.have * 10) / 10 : text(row.have, 40)) : null,
+      status: row.status === 'short' ? 'does not meet today\u2019s rule' : row.status === 'room' ? 'room to spare' : row.status === 'ok' ? 'meets it, little room' : null,
+      note: text(row.note, 100)
+    })),
+    room_to_add_on_ground_sqft: num(r.groundRoomSqft),
+    ground_room_limited_by: text(r.groundLimitedBy, 20),
+    room_behind_house_sqft: num(r.room?.behind),
+    depth_behind_house_ft: ft(r.room?.behindDepth),
+    buildable_width_ft: ft(r.room?.envWidth),
+    room_beside_house_sqft: num(r.room?.sides),
+    room_to_add_floor_area_sqft: num(r.floorRoomSqft),
+    planned_addition: r.addition
+      ? { sqft: num(r.addition.sqft), result: text(r.addition.where, 60), coverage_after_pct: r.addition.coverageAfter != null ? Math.round(r.addition.coverageAfter * 1000) / 10 : null }
+      : null,
+    watch_for: (r.warnings || []).slice(0, 6).map((w) => text(w, 200))
+  };
+}
+
 function pickDeal(strategyInputs) {
   if (!strategyInputs) return null;
   const keep = {};
@@ -200,6 +240,7 @@ export function buildAssistantContext({
   market,
   flood,
   zoning,
+  setbacks,
   strategyInputs,
   profile
 } = {}) {
@@ -246,6 +287,7 @@ export function buildAssistantContext({
         future_land_use: text(zoning.future_land_use, 60)
       }
       : null,
+    setbacks: setbacks || null,
     deal: pickDeal(strategyInputs),
     buyer: profile
       ? {
