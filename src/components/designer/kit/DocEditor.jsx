@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { upload } from '@vercel/blob/client';
 import KitPage, { KIT_CSS } from './KitPage.jsx';
-import { PAGE_W, PAGE_H, PAGE_TYPES, ADDABLE_TYPES, makePage, fillFromProject, sectionTitle, newId } from './kitModel.js';
+import { PAGE_W, PAGE_H, PAGE_TYPES, ADDABLE_TYPES, makePage, fillFromProject, sectionTitle, newId, newBody } from './kitModel.js';
 
 /*
  * Designer Hub document editor ("Quiet gallery" kit).
@@ -59,6 +59,13 @@ const api = async (url, opts) => {
   if (!res.ok) throw new Error(data.error || 'Something went wrong.');
   return data;
 };
+// A body that arrives as text, or without pages, is read again or started fresh.
+function readBody(raw, kindId) {
+  let b = raw;
+  for (let i = 0; i < 3 && typeof b === 'string'; i++) { try { b = JSON.parse(b); } catch { b = null; } }
+  if (b && typeof b === 'object' && Array.isArray(b.pages) && b.pages.length) return { body: b, repaired: b !== raw };
+  return { body: newBody(kindId), repaired: true };
+}
 const safeName = (n) => String(n || 'photo').normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80);
 
 function useFitScale(ref, max = 1.5) {
@@ -76,7 +83,8 @@ function useFitScale(ref, max = 1.5) {
 }
 
 export default function DocEditor({ doc, kind, onClose, onSaved, initialSel = 0 }) {
-  const [body, setBody] = useState(doc.body);
+  const [start] = useState(() => readBody(doc.body, kind.id));
+  const [body, setBody] = useState(start.body);
   const [title, setTitle] = useState(doc.title);
   const [sel, setSel] = useState(initialSel);
   const [status, setStatus] = useState('Saved');
@@ -89,7 +97,7 @@ export default function DocEditor({ doc, kind, onClose, onSaved, initialSel = 0 
   const stageRef = useRef(null);
   const fileRef = useRef(null);
   const scale = useFitScale(stageRef);
-  const firstRender = useRef(true);
+  const firstRender = useRef(!start.repaired);
   const pages = body.pages || [];
   const page = pages[Math.min(sel, pages.length - 1)];
 
