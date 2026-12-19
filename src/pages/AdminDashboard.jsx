@@ -8,6 +8,8 @@ import EmailTemplates from './dashboard/EmailTemplates.jsx';
 import Blogs from './dashboard/Blogs.jsx';
 import InvestorStudio from '../components/investor/InvestorStudio.jsx';
 import DesignerHub from '../components/designer/DesignerHub.jsx';
+import DesignerDocs from '../components/designer/DesignerDocs.jsx';
+import { kindFromTab } from '../components/designer/documentKinds.js';
 import LearningLabTab from '../components/learning/LearningLabTab.jsx';
 
 const INVESTOR_PROPERTY_TABS = ['overview', 'comps', 'appraisal', 'site', 'deal', 'photos'];
@@ -82,6 +84,7 @@ export default function AdminDashboard({ navigateTo }) {
       case 'designer': return <DesignerHub setActiveDashboardTab={handleTabChange} />;
       case 'learning-lab': return <LearningLabTab setActiveDashboardTab={handleTabChange} />;
       default:
+        if (kindFromTab(activeTab)) return <DesignerDocs kind={kindFromTab(activeTab)} setActiveDashboardTab={handleTabChange} />;
         return (
           <div style={{
             padding: '60px 24px',

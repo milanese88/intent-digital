@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { usePortalTheme } from '../context/PortalThemeContext.jsx';
 import { isCleanLook } from '../utils/themeFonts.js';
 import '../styles/portal-quiet.css';
+import { DOC_KINDS, docTab } from '../components/designer/documentKinds.js';
 
 // Thin line icons for the Clean look sidebar
 const ICONS = {
@@ -26,6 +27,14 @@ function NavIcon({ id }) {
 // Page-wide polish for the Clean look, scoped to the logged-in portal only.
 // Headings set in the display font get the light weight; italic second lines become a quiet tone.
 const CLEAN_CSS = `
+#portal-root[data-look="clean"] .portal-rail .portal-sub { margin: 2px 0 8px 33px; padding-left: 13px; border-left: 1px solid rgba(234, 223, 210, 0.18); display: flex; flex-direction: column; }
+#portal-root[data-look="clean"] .portal-rail .portal-sub .portal-sub-grp { font-family: 'Inter Tight', sans-serif; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(234, 223, 210, 0.42); margin: 10px 0 2px; }
+#portal-root#portal-root[data-look="clean"] .portal-rail .portal-sub .portal-sub-item.portal-sub-item { all: unset; box-sizing: border-box; cursor: pointer; font-family: 'Inter Tight', sans-serif !important; font-size: 12.5px !important; font-weight: 300 !important; letter-spacing: 0.01em !important; text-transform: none !important; border-radius: 0 !important; background: transparent !important; color: rgba(234, 223, 210, 0.68); padding: 5px 0 !important; min-height: 30px; display: flex; align-items: center; position: relative; }
+#portal-root#portal-root[data-look="clean"] .portal-rail .portal-sub .portal-sub-item.portal-sub-item:hover { color: #FFFFFF; }
+#portal-root#portal-root[data-look="clean"] .portal-rail .portal-sub .portal-sub-item.portal-sub-item[aria-current="page"] { color: #FFFFFF; }
+#portal-root[data-look="clean"] .portal-rail .portal-sub .portal-sub-item[aria-current="page"]::before { content: ''; position: absolute; left: -16px; width: 5px; height: 5px; background: #BDD3E2; }
+#portal-root[data-look="clean"] .portal-rail .portal-chev { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-right: -6px; color: inherit; }
+
 #portal-root[data-look="clean"] {
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --ink: #1B130D;
@@ -76,6 +85,9 @@ function MonogramMark({ size = 34, light = true }) {
 
 export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const inDesigner = activeTab === 'designer' || String(activeTab || '').startsWith('designer-');
+  const [designerOpen, setDesignerOpen] = useState(inDesigner);
+  const showDesignerSub = designerOpen || inDesigner;
   const { cssVariables, hasUnsavedChanges, workingTheme } = usePortalTheme();
   const clean = isCleanLook(workingTheme);
 
@@ -115,8 +127,26 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
     setMobileMenuOpen(false);
   };
 
+  const renderDesignerSub = () => {
+    const groups = [...new Set(DOC_KINDS.map((k) => k.group))];
+    const item = (id, label) => (
+      <button key={id} type="button" className="portal-sub-item" aria-current={activeTab === id ? 'page' : undefined} onClick={() => handleTabClick(id)}>{label}</button>
+    );
+    return (
+      <div className="portal-sub" key="designer-sub">
+        {item('designer', 'Projects')}
+        {groups.map((g) => (
+          <React.Fragment key={g}>
+            <div className="portal-sub-grp">{g}</div>
+            {DOC_KINDS.filter((k) => k.group === g).map((k) => item(docTab(k.id), k.label))}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  };
+
   const renderTab = (tab) => {
-    const isSelected = activeTab === tab.id;
+    const isSelected = activeTab === tab.id || (tab.id === 'designer' && inDesigner);
     if (clean) {
       return (
         <button
@@ -148,6 +178,19 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
         >
           <NavIcon id={tab.id} />
           <span style={{ flex: 1 }}><span style={{ borderBottom: isSelected ? '1px solid #FFFFFF' : '1px solid transparent', paddingBottom: '2px' }}>{tab.label}</span></span>
+          {tab.id === 'designer' && (
+            <span
+              role="button"
+              tabIndex={0}
+              className="portal-chev"
+              aria-label={showDesignerSub ? 'Hide Designer Hub pages' : 'Show Designer Hub pages'}
+              aria-expanded={showDesignerSub}
+              onClick={(e) => { e.stopPropagation(); setDesignerOpen(!showDesignerSub); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setDesignerOpen(!showDesignerSub); } }}
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1" style={{ transform: showDesignerSub ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg>
+            </span>
+          )}
         </button>
       );
     }
@@ -213,7 +256,12 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
       )}
 
       <nav style={{ padding: clean ? '0 12px' : '0 16px', display: 'flex', flexDirection: 'column', gap: clean ? '2px' : '8px' }}>
-        {topTabs.map(renderTab)}
+        {topTabs.map((tab) => (
+          <React.Fragment key={tab.id}>
+            {renderTab(tab)}
+            {tab.id === 'designer' && showDesignerSub && renderDesignerSub()}
+          </React.Fragment>
+        ))}
       </nav>
 
       <div style={{ marginTop: 'auto', padding: clean ? '0 12px' : '0 16px', display: 'flex', flexDirection: 'column', gap: clean ? '2px' : '8px' }}>
@@ -317,7 +365,7 @@ export default function DashboardLayout({ navigateTo, activeTab, setActiveTab, c
           </button>
         </header>
 
-        <div style={{ padding: (activeTab === 'investor' || activeTab === 'designer' || activeTab === 'learning-lab') ? 0 : '40px 5%' }}>
+        <div style={{ padding: (activeTab === 'investor' || inDesigner || activeTab === 'learning-lab') ? 0 : '40px 5%' }}>
           {children}
         </div>
       </main>
