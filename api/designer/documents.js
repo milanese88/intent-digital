@@ -11,8 +11,9 @@ import { DOC_KIND_IDS, UPLOAD_TYPES, MAX_UPLOAD_BYTES } from '../../src/componen
  *
  * GET    ?kind=proposals            -> { documents }
  * GET    ?counts=1                  -> { counts: { proposals: 2, ... } }
- * POST   { kind, title, file_url, file_name, content_type, file_size }
- * PATCH  { id, title }
+ * POST   { kind, title, file_url, file_name, content_type, file_size }   (uploaded file)
+ * POST   { kind, title, source: 'built', body }                          (built from the kit)
+ * PATCH  { id, title?, body? }
  * DELETE ?id=...
  */
 
@@ -39,6 +40,12 @@ export async function ensureDocumentsTable(sql) {
 }
 
 const isBlobUrl = (u) => /^https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\//i.test(String(u || ''));
+const MAX_BODY_CHARS = 400000;
+const cleanBody = (b) => {
+  if (!b || typeof b !== 'object' || !Array.isArray(b.pages)) return null;
+  const json = JSON.stringify(b);
+  return json.length > MAX_BODY_CHARS ? null : json;
+};
 const cleanTitle = (t, fallback = 'Untitled') => (String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120) || fallback);
 
 export default async function handler(req, res) {
@@ -57,7 +64,7 @@ export default async function handler(req, res) {
       const kind = String(req.query?.kind || '');
       if (!DOC_KIND_IDS.includes(kind)) return res.status(400).json({ error: 'Unknown document type.' });
       const documents = await sql`
-        SELECT id, kind, source, title, file_url, file_name, content_type, file_size, created_at, updated_at
+        SELECT id, kind, source, title, file_url, file_name, content_type, file_size, body, created_at, updated_at
         FROM designer_documents
         WHERE lower(owner_email) = ${email} AND kind = ${kind}
         ORDER BY updated_at DESC`;
@@ -67,6 +74,15 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const b = req.body || {};
       if (!DOC_KIND_IDS.includes(b.kind)) return res.status(400).json({ error: 'Unknown document type.' });
+      if (b.source === 'built') {
+        const json = cleanBody(b.body);
+        if (!json) return res.status(400).json({ error: 'That document is empty or too large.' });
+        const rows = await sql`
+          INSERT INTO designer_documents (owner_email, kind, source, title, body)
+          VALUES (${email}, ${b.kind}, 'built', ${cleanTitle(b.title)}, ${json}::jsonb)
+          RETURNING id, kind, source, title, file_url, file_name, content_type, file_size, body, created_at, updated_at`;
+        return res.status(201).json({ document: rows[0] });
+      }
       if (!isBlobUrl(b.file_url)) return res.status(400).json({ error: 'Upload the file first.' });
       const size = Number(b.file_size) || null;
       if (size && size > MAX_UPLOAD_BYTES) return res.status(400).json({ error: 'That file is larger than 40 MB.' });
@@ -75,17 +91,26 @@ export default async function handler(req, res) {
       const rows = await sql`
         INSERT INTO designer_documents (owner_email, kind, source, title, file_url, file_name, content_type, file_size)
         VALUES (${email}, ${b.kind}, 'upload', ${cleanTitle(b.title, name.replace(/\.[a-z0-9]+$/i, '') || 'Untitled')}, ${b.file_url}, ${name}, ${UPLOAD_TYPES[type] ? type : type || null}, ${size})
-        RETURNING id, kind, source, title, file_url, file_name, content_type, file_size, created_at, updated_at`;
+        RETURNING id, kind, source, title, file_url, file_name, content_type, file_size, body, created_at, updated_at`;
       return res.status(201).json({ document: rows[0] });
     }
 
     if (req.method === 'PATCH') {
-      const { id, title } = req.body || {};
+      const { id, title, body } = req.body || {};
       if (!id) return res.status(400).json({ error: 'id is required.' });
+      let json = null;
+      if (body !== undefined) {
+        json = cleanBody(body);
+        if (!json) return res.status(400).json({ error: 'That document is too large to save.' });
+      }
+      const hasTitle = title !== undefined;
       const rows = await sql`
-        UPDATE designer_documents SET title = ${cleanTitle(title)}, updated_at = NOW()
+        UPDATE designer_documents
+        SET title = CASE WHEN ${hasTitle} THEN ${cleanTitle(title)} ELSE title END,
+            body = CASE WHEN ${json !== null} THEN ${json}::jsonb ELSE body END,
+            updated_at = NOW()
         WHERE id = ${id} AND lower(owner_email) = ${email}
-        RETURNING id, kind, source, title, file_url, file_name, content_type, file_size, created_at, updated_at`;
+        RETURNING id, kind, source, title, file_url, file_name, content_type, file_size, body, created_at, updated_at`;
       if (!rows.length) return res.status(404).json({ error: 'Document not found.' });
       return res.status(200).json({ document: rows[0] });
     }

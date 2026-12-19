@@ -2,12 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import { DarkBand, Eyebrow, SectionHeading, Button, Tabs } from '../ui';
 import { docKind, fileKindLabel, UPLOAD_ACCEPT, UPLOAD_TYPES, MAX_UPLOAD_BYTES } from './documentKinds.js';
+import DocEditor from './kit/DocEditor.jsx';
+import KitPage, { KIT_CSS } from './kit/KitPage.jsx';
+import { newBody } from './kit/kitModel.js';
 
 /*
  * Designer Hub > Proposals, Contracts, Investment guide, Welcome guide,
  * Client questionnaire, Mood board templates, Portfolio.
- * Step 1: your templates as uploaded files (PDF, Word, PowerPoint, images).
- * Next steps add templates built here, sending to clients, and signing.
+ * Your templates: uploaded files (PDF, Word, PowerPoint, images) and documents
+ * built from the "Quiet gallery" kit, filled from a project, saved as PDF.
+ * Next steps add sending to clients, and signing.
  */
 
 const CSS = `
@@ -28,6 +32,10 @@ const CSS = `
 .dd-new small { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 300; color: #7A6A5C; }
 .dd-rename { width: 100%; font-family: 'Inter Tight', sans-serif; font-size: 15px; border: none; border-bottom: 1px solid #1B130D; padding: 2px 0; background: transparent; outline: none; }
 .dd-msg { font-family: 'Inter Tight', sans-serif; font-size: 13px; padding: 12px 14px; margin-bottom: 18px; }
+.dd-cover { width: 720px; height: 405px; transform: scale(.36); transform-origin: 50% 50%; position: absolute; left: 50%; top: 50%; margin: -202.5px 0 0 -360px; pointer-events: none; box-shadow: 0 18px 40px rgba(27,19,13,.25); }
+.dd-new.dd-kit { border-style: solid; border-color: #1B130D; background: #1B130D; color: #FAF8F4; }
+.dd-new.dd-kit:hover { background: #3A2A1E; color: #FAF8F4; }
+.dd-new.dd-kit small { color: rgba(250,248,244,.7); }
 .dd-soon { font-family: 'Inter Tight', sans-serif; font-size: 13px; font-weight: 300; color: #5E544C; line-height: 1.6; background: #fff; border: 1px solid #E4DDD3; padding: 22px 24px; max-width: 70ch; }
 `;
 
@@ -45,6 +53,8 @@ export default function DesignerDocs({ kind: kindId, setActiveDashboardTab }) {
   const [drag, setDrag] = useState(false);
   const [tab, setTab] = useState('templates');
   const fileRef = useRef(null);
+  const [editing, setEditing] = useState(null);
+  const [creating, setCreating] = useState(false);
 
   const load = async () => {
     setState('loading');
@@ -103,18 +113,51 @@ export default function DesignerDocs({ kind: kindId, setActiveDashboardTab }) {
   };
 
   const remove = async (doc) => {
-    if (typeof window !== 'undefined' && !window.confirm(`Delete \u201c${doc.title}\u201d? The file is removed for good.`)) return;
+    if (typeof window !== 'undefined' && !window.confirm(`Delete \u201c${doc.title}\u201d? ${doc.source === 'built' ? 'It' : 'The file'} is removed for good.`)) return;
     const res = await fetch(`/api/designer/documents?id=${encodeURIComponent(doc.id)}`, { method: 'DELETE', credentials: 'same-origin' });
     if (res.ok) setDocs((d) => d.filter((x) => x.id !== doc.id));
     else setError((await res.json().catch(() => ({}))).error || 'Couldn\u2019t delete it.');
   };
 
+  const createBuilt = async () => {
+    setError(''); setCreating(true);
+    try {
+      const body = newBody(kindId);
+      const res = await fetch('/api/designer/documents', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: kindId, source: 'built', title: `New ${body.fields.docLabel.toLowerCase()}`, body })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Couldn\u2019t start a new document.');
+      setDocs((d) => [data.document, ...d]);
+      setEditing(data.document);
+    } catch (e) { setError(e.message); }
+    setCreating(false);
+  };
+  const duplicateBuilt = async (doc) => {
+    const res = await fetch('/api/designer/documents', {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kindId, source: 'built', title: `${doc.title} (copy)`, body: doc.body })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) setDocs((d) => [data.document, ...d]);
+    else setError(data.error || 'Couldn\u2019t copy it.');
+  };
+  const onSaved = (saved) => { if (saved) setDocs((d) => d.map((x) => (x.id === saved.id ? saved : x))); };
+
   if (!kind) return null;
   const pick = () => fileRef.current?.click();
+  if (editing) {
+    return (
+      <div className="dd-root">
+        <DocEditor doc={editing} kind={kind} onSaved={onSaved} onClose={() => { setEditing(null); load(); }} />
+      </div>
+    );
+  }
 
   return (
     <div className="dd-root">
-      <style>{CSS}</style>
+      <style>{KIT_CSS}{CSS}</style>
       <input ref={fileRef} type="file" accept={UPLOAD_ACCEPT} multiple style={{ display: 'none' }} onChange={(e) => uploadFiles(e.target.files)} />
 
       <DarkBand maxWidth="1200px" paddingTop="64px" paddingBottom="0px" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
@@ -125,7 +168,8 @@ export default function DesignerDocs({ kind: kindId, setActiveDashboardTab }) {
             <em style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontWeight: 400, color: 'var(--on-dark)' }}>{kind.accent}</em>
           </SectionHeading>
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <Button variant="cream-on-dark" onClick={pick} disabled={Boolean(busy)}>{busy ? `Uploading ${busy.pct}%` : '+ Upload a file'}</Button>
+            <Button variant="cream-on-dark" onClick={createBuilt} disabled={creating}>{creating ? 'Starting\u2026' : '+ Build from the kit'}</Button>
+            <Button variant="outline-on-dark" onClick={pick} disabled={Boolean(busy)}>{busy ? `Uploading ${busy.pct}%` : '+ Upload a file'}</Button>
           </div>
         </div>
         <Tabs
@@ -142,11 +186,20 @@ export default function DesignerDocs({ kind: kindId, setActiveDashboardTab }) {
         {tab === 'templates' && (
           <>
             <p className="dd-sub" style={{ fontSize: '13px', margin: '0 0 20px', maxWidth: '70ch' }}>
-              {kind.blurb} Upload what you already have (PDF, Word, PowerPoint or images, up to 40 MB). Building templates here, with the client&rsquo;s details filled in from the project, comes next.
+              {kind.blurb} Build one from your document kit and fill it from a project, or upload what you already have (PDF, Word, PowerPoint or images, up to 40 MB).
             </p>
             {state === 'loading' && <p className="dd-sub">Loading&hellip;</p>}
             {state !== 'loading' && (
               <div className="dd-grid">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="dd-new dd-kit"
+                  onClick={createBuilt}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); createBuilt(); } }}
+                >
+                  {creating ? 'Starting\u2026' : <>+ Build from the kit<small>Your layout, filled from a project</small></>}
+                </div>
                 <div
                   role="button"
                   tabIndex={0}
@@ -160,6 +213,29 @@ export default function DesignerDocs({ kind: kindId, setActiveDashboardTab }) {
                   {busy ? <>Uploading {busy.pct}%<small>{busy.name}</small></> : <>+ Upload a file<small>or drop it here</small></>}
                 </div>
                 {docs.map((doc) => {
+                  if (doc.source === 'built' && doc.body?.pages?.length) {
+                    const cover = doc.body.pages[0];
+                    return (
+                      <div className="dd-card" key={doc.id}>
+                        <button type="button" className="dd-thumb" onClick={() => setEditing(doc)} aria-label={`Edit ${doc.title}`} style={{ all: 'unset', cursor: 'pointer', display: 'block', height: '170px', background: '#E9E2D8', position: 'relative', overflow: 'hidden' }}>
+                          <div className="dd-cover"><KitPage page={cover} index={0} pages={doc.body.pages} fields={doc.body.fields || {}} /></div>
+                          <span className="dd-tag">Built · {doc.body.pages.length} pages</span>
+                        </button>
+                        <div className="dd-meta">
+                          {renaming === doc.id ? (
+                            <input className="dd-rename" defaultValue={doc.title} autoFocus onBlur={(e) => rename(doc, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setRenaming(null); }} />
+                          ) : <div className="dd-name">{doc.title}</div>}
+                          <div className="dd-sub">{['Edited', fmtDate(doc.updated_at)].join(' ')}</div>
+                        </div>
+                        <div className="dd-actions">
+                          <button type="button" className="dd-act" onClick={() => setEditing(doc)}>Edit</button>
+                          <button type="button" className="dd-act" onClick={() => duplicateBuilt(doc)}>Copy</button>
+                          <button type="button" className="dd-act" onClick={() => setRenaming(doc.id)}>Rename</button>
+                          <button type="button" className="dd-act dd-del" onClick={() => remove(doc)}>Delete</button>
+                        </div>
+                      </div>
+                    );
+                  }
                   const label = fileKindLabel(doc.content_type, doc.file_name);
                   const isImg = label === 'Image';
                   return (
